@@ -353,6 +353,30 @@ async function main() {
     assert.equal(layout.dotDisplay, "inline-block", "stat-foot 改块级后配额小圆点仍要显示");
     assert.deepEqual(layout.clippedCells, [], "会话表任何单元格都不该被裁切：" + layout.clippedCells.join(", "));
 
+    // 4.0.3：点热力图不遮挡 #hour-tabs，且能顺利点回用量
+    await dashboard.click('#hour-tabs button[data-metric="heatmap"]');
+    const hmBox = await dashboard.evaluate(() => {
+      const hours = document.querySelector("#hours");
+      const tabs = document.querySelector("#hour-tabs");
+      const hRect = hours.getBoundingClientRect();
+      const tRect = tabs.getBoundingClientRect();
+      return {
+        isHeatmap: hours.classList.contains("is-heatmap"),
+        cells: hours.querySelectorAll(".hm-cell").length,
+        overlap: hRect.top < tRect.bottom - 1
+      };
+    });
+    assert.equal(hmBox.isHeatmap, true);
+    assert.ok(hmBox.cells >= 140, "热力图应渲染 20 周以上网格");
+    assert.equal(hmBox.overlap, false, "热力图绝不能向上溢出遮挡 #hour-tabs");
+    await dashboard.click('#hour-tabs button[data-metric="tokens"]');
+    const backTokens = await dashboard.evaluate(() => ({
+      isHeatmap: document.querySelector("#hours").classList.contains("is-heatmap"),
+      pressed: document.querySelector('#hour-tabs button[data-metric="tokens"]').getAttribute("aria-pressed")
+    }));
+    assert.equal(backTokens.isHeatmap, false);
+    assert.equal(backTokens.pressed, "true");
+
     // 3c. 会话日志：模型不折叠、请求明细视图、点行展开详情
     const sessionView = await dashboard.evaluate(() => ({
       tabs: [...document.querySelectorAll("#session-tabs button")].map(el => el.dataset.view),

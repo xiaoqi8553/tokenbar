@@ -2,11 +2,11 @@
   "version": 3,
   "target": "source",
   "files": {
-    "package.json": "8c7befca707711318c05268055eae28492707c969807f73fb66c14bf43d2fe68",
+    "package.json": "94ee7f405d0964b8cc4ebe0d9f57d43a186c0dfd151ccd07d6c5f5930d39727e",
     "desktop/main.cjs": "b402e24fee85419da07aa04b34e34fea35ca676e8c78e83e28b0cafe5e6c11b7",
     "desktop/preload.cjs": "6f299218b5b138c1274e7c61bfdd6ef5ae9bc45311cd7e637021fcb5775dcefb",
     "desktop/popover.html": "a09242b959ab53375c0a2cfbb0b48ac05618003d0845e82ab6ed8940b5e6ca72",
-    "desktop/dashboard.html": "94852f1935a02ba70ac04de380167f39b47792f133c35dad705172080c44bfad",
+    "desktop/dashboard.html": "81fe286bfe49aff2a42689100fb549660ff4181408550cf30402f765517da53d",
     "desktop/dashboard-preload.cjs": "927c2fc6f5e969491adfaef71a0272f0d48bdac1aa922aa349b24d2804d60bc8",
     "desktop/icon.png": "96383a786495439e534d2f1e049d2d7ee5ae178ee07698ac29af57b28483e845",
     "desktop/data/ablesci-store.cjs": "e7e233faabece4e69367ed368df6fb2d8088ff1881c721a119a6da48221f79e1",
@@ -37,6 +37,6 @@
     "desktop/data/codex-store/aggregate.cjs": "8dfd70517666c8046e0c03cc0b17ba8f19df245116251bb9b85aef7e92a65cff",
     "desktop/data/codex-store/builder.cjs": "b8e50aa69d30318f4abe31d258bf572db1048de2c111e6a4163f572a3dc59e28",
     "README.md": "c9f2ebc76dd9c1dfff16be2035a4ca7e38c533baa0b32eb45da38d194638eb1f",
-    "CHANGELOG.md": "9c2059dc1070ec0b6f971d8df7c802e9a0224306d74eeefd2816e5e800f313cb"
+    "CHANGELOG.md": "448bdca1d10aebf2edb0452bc3714573b75271f635bd0cd8d3a7698cdc2cdbbb"
   }
 }

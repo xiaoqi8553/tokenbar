@@ -1366,6 +1366,7 @@
     const hasSpeed = Boolean(detail.throughput);
     const isHeatmap = state.hourMetric === "heatmap";
     const speedMode = hasSpeed && state.hourMetric === "speed";
+    container.classList.toggle("is-heatmap", isHeatmap);
     $("hour-tabs").hidden = false;
     const speedBtn = $("hour-tabs").querySelector('button[data-metric="speed"]');
     if (speedBtn) speedBtn.hidden = !hasSpeed;

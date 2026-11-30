@@ -6,6 +6,12 @@ All notable changes to this project will be documented in this file. Format base
 
 ## [Unreleased]
 
+## [4.0.3] - 2026-11-30
+
+### Fixed
+
+- **修复切换到「热力图」后界面重叠卡顿且无法切回「用量 / 速度」的问题**：`.hours` 原先固定 `height: 96px; align-items: flex-end`，导致约 `145px` 高的 20 周热力图向上溢出并遮挡 `.card-head` 与 `#hour-tabs` 按钮；现通过 `.hours.is-heatmap { display: block; height: auto; }` 自适应高度，并将热力图网格改为铺满卡片宽度的响应式列宽，同时移除 140 个单元格的过渡动画以消除卡顿。
+
 ## [4.0.2] - 2026-11-30
 
 ### Fixed
