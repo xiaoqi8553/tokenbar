@@ -6,6 +6,12 @@ All notable changes to this project will be documented in this file. Format base
 
 ## [Unreleased]
 
+## [4.0.2] - 2026-11-30
+
+### Fixed
+
+- **修复「总览」里 Codex 额度窗口用量统计成全平台总和的问题**：`windowTokens()` 原先读取当前选项卡的 `state.detail.dailyHours`，在「总览」视图下会把 Antigravity 与 WorkBuddy 的用量一并计入 Codex 5 小时窗口；现改为显式读取 `state.data.codex.dailyHours`。
+
 ## [4.0.1] - 2026-11-28
 
 ### Fixed

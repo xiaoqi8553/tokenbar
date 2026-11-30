@@ -1412,7 +1412,7 @@
     },
     "baseline": null,
     "today": {
-      "day": "2026-11-28",
+      "day": "2026-11-30",
       "totalTokens": 0,
       "inputTokens": 0,
       "cachedInputTokens": 0,
@@ -1421,7 +1421,7 @@
       "records": 0
     },
     "yesterday": {
-      "day": "2026-11-27",
+      "day": "2026-11-29",
       "totalTokens": 0,
       "inputTokens": 0,
       "cachedInputTokens": 0,
@@ -1430,24 +1430,6 @@
       "records": 0
     },
     "series": [
-      {
-        "day": "2026-11-15",
-        "totalTokens": 0,
-        "inputTokens": 0,
-        "cachedInputTokens": 0,
-        "outputTokens": 0,
-        "reasoningOutputTokens": 0,
-        "records": 0
-      },
-      {
-        "day": "2026-11-16",
-        "totalTokens": 0,
-        "inputTokens": 0,
-        "cachedInputTokens": 0,
-        "outputTokens": 0,
-        "reasoningOutputTokens": 0,
-        "records": 0
-      },
       {
         "day": "2026-11-17",
         "totalTokens": 0,
@@ -1549,6 +1531,24 @@
       },
       {
         "day": "2026-11-28",
+        "totalTokens": 0,
+        "inputTokens": 0,
+        "cachedInputTokens": 0,
+        "outputTokens": 0,
+        "reasoningOutputTokens": 0,
+        "records": 0
+      },
+      {
+        "day": "2026-11-29",
+        "totalTokens": 0,
+        "inputTokens": 0,
+        "cachedInputTokens": 0,
+        "outputTokens": 0,
+        "reasoningOutputTokens": 0,
+        "records": 0
+      },
+      {
+        "day": "2026-11-30",
         "totalTokens": 0,
         "inputTokens": 0,
         "cachedInputTokens": 0,

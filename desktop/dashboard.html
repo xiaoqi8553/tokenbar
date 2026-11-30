@@ -2249,8 +2249,9 @@
   }
 
   /** 某个时间窗口内实际消耗的 tokens：用小时桶累加，避免再扫一遍日志 */
-  function windowTokens(startMs, endMs) {
-    const hours = state.detail && state.detail.dailyHours;
+  function windowTokens(startMs, endMs, sourceDetail) {
+    const target = sourceDetail || (state.data && state.data.codex) || state.detail;
+    const hours = target && target.dailyHours;
     if (!hours || !Number.isFinite(startMs)) return null;
     const end = Number.isFinite(endMs) ? endMs : Date.now();
     const cursor = new Date(startMs);
@@ -2380,7 +2381,7 @@
     const totalMs = quotaWindow.windowMinutes ? quotaWindow.windowMinutes * 60000 : 0;
     const resetMs = quotaWindow.resetsAt ? quotaWindow.resetsAt * 1000 : null;
     const startMs = resetMs && totalMs ? resetMs - totalMs : null;
-    const tokens = startMs ? windowTokens(startMs, Date.now()) : null;
+    const tokens = startMs ? windowTokens(startMs, Date.now(), state.data && state.data.codex) : null;
     const elapsedPercent = startMs && resetMs
       ? Math.max(0, Math.min(100, ((totalMs - (resetMs - Date.now())) / totalMs) * 100))
       : null;
