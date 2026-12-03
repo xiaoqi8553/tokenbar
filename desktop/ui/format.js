@@ -44,6 +44,10 @@
     openBars: { models: null, projects: null },
     chartType: localStorage.getItem("codex.chartType") === "bar" ? "bar" : "area",
     chartMetric: localStorage.getItem("codex.chartMetric") === "cost" ? "cost" : "tokens",
+    modelSort: "tokens",
+    projectSort: "tokens",
+    sessionAgent: "all",
+    selectedDay: "",
     sessionQuery: "",
     hover: -1
   };

@@ -133,12 +133,13 @@
     return s.slice(-14).map(pick);
   }
 
-  function quotaCard(title, fallbackWindow, quotaWindow) {
-    const windowLabel = quotaWindow && quotaWindow.windowMinutes
+  function quotaCard(title, fallbackWindow, quotaWindow, secondaryWindow) {
+    const winShort = quotaWindow && quotaWindow.windowMinutes
       ? (quotaWindow.windowMinutes >= 1440
-        ? Math.round(quotaWindow.windowMinutes / 1440) + " 天"
-        : Math.round(quotaWindow.windowMinutes / 60) + " 小时")
-      : fallbackWindow;
+        ? Math.round(quotaWindow.windowMinutes / 1440) + "d"
+        : Math.round(quotaWindow.windowMinutes / 60) + "h")
+      : "";
+    const windowLabel = winShort ? winShort + " · 实时" : fallbackWindow;
 
     if (!quotaWindow) {
       return {
@@ -165,7 +166,12 @@
       : null;
 
     const hints = [];
-    if (tokens !== null) hints.push("窗口 " + fmtTokens(tokens));
+    if (secondaryWindow && Number.isFinite(secondaryWindow.usedPercent)) {
+      const secLabel = secondaryWindow.windowMinutes >= 1440 ? "7 天" : "5h";
+      hints.push(secLabel + " " + fmtPercent(secondaryWindow.usedPercent) + (tokens !== null ? " · 窗口 " + fmtTokens(tokens) : ""));
+    } else if (tokens !== null) {
+      hints.push("窗口 " + fmtTokens(tokens));
+    }
     if (resetMs) hints.push(fmtClock(resetMs) + " 重置");
 
     return {
@@ -421,7 +427,7 @@
     const winShort = primary
       ? (primary.window === "5h" ? "5h" : primary.window === "argon" ? "Argon" : "周")
       : "";
-    const windowParts = [planType || "", winShort, primary ? "实时" : ""].filter(Boolean);
+    const windowParts = [winShort, primary ? "实时" : ""].filter(Boolean);
     const windowLabel = windowParts.length ? windowParts.join(" · ") : "实时";
 
     if (!primary) {
@@ -457,7 +463,7 @@
       hints.push(scopeHint);
     }
     if (resetMs) {
-      hints.push(fmtClock(resetMs) + " 重置" + (pace ? " · " + pace.text : ""));
+      hints.push(fmtClock(resetMs) + " 重置");
     }
 
     const tipLines = (group.tiers || []).map(t =>
@@ -478,7 +484,7 @@
       foot: [
         '<span class="dot" data-tone="' + (pace ? pace.tone : "muted") + '"></span>',
         "剩余 <b>" + fmtPercent(remaining) + "</b>",
-        resetMs ? " · " + fmtClock(resetMs) : ""
+        pace ? " · " + escapeHtml(pace.text) : ""
       ].join(""),
       hints
     };
@@ -686,7 +692,7 @@
       }
 
       for (const sess of (detail.sessionList || [])) {
-        sessionList.push(sess);
+        sessionList.push({ ...sess, _agent: key });
       }
     }
 
@@ -721,6 +727,7 @@
   function overviewCards() {
     const quota = (state.status && state.status.quota) || null;
     const codexWin = (quota && (quota.session || quota.weekly)) || null;
+    const codexSec = quota && quota.session && quota.weekly ? quota.weekly : null;
     const codexLive = quota && quota.source === "api" ? " · 实时" : "";
     const agyQuota = state.status && state.status.antigravityQuota;
     const agyQuotaErr = state.status && state.status.antigravityQuotaError;
@@ -730,7 +737,7 @@
       totalCard(),
       costCard(),
       speedCard(),
-      quotaCard("Codex 额度", (quota && quota.session ? "5h" : "7d") + codexLive, codexWin),
+      quotaCard("Codex 额度", (quota && quota.session ? "5h" : "7d") + codexLive, codexWin, codexSec),
       agyQuotaCard("AGY 额度", agyQuota && agyQuota.gemini, agyQuota && agyQuota.planType, agyQuotaErr, "Gemini · Claude")
     ];
   }
@@ -1012,6 +1019,17 @@
     const todayIndex = series.findIndex(item => item.day === todayKey);
     if (todayIndex >= 0) {
       parts.push('<circle cx="' + points[todayIndex].x.toFixed(1) + '" cy="' + points[todayIndex].y.toFixed(1) + '" r="3.2" fill="var(--accent)" stroke="var(--panel)" stroke-width="2"/>');
+    }
+
+    // 均值参考线：一眼看出哪些天高于/低于区间日均
+    const nonZeroVals = series.map(valOf).filter(v => v > 0);
+    if (nonZeroVals.length >= 2) {
+      const avgVal = nonZeroVals.reduce((a, b) => a + b, 0) / nonZeroVals.length;
+      if (avgVal > 0 && avgVal < ceiling) {
+        const ay = yAt(avgVal);
+        parts.push('<line x1="' + padL + '" y1="' + ay.toFixed(1) + '" x2="' + (padL + innerW) + '" y2="' + ay.toFixed(1) + '" stroke="var(--text-3)" stroke-width="1" stroke-dasharray="4 4" opacity="0.5"/>');
+        parts.push('<text class="axis-text" x="' + (padL + innerW - 2) + '" y="' + (ay - 4).toFixed(1) + '" text-anchor="end">均值 ' + fmtVal(avgVal) + '</text>');
+      }
     }
 
     if (state.hover >= 0 && state.hover < series.length) {
@@ -1323,11 +1341,14 @@
     container.innerHTML = svg + legend;
   }
 
+    const sortBy = (list, key) => {
+      if (key === "cost") return [...list].sort((a, b) => (b.cost || 0) - (a.cost || 0));
+      if (key === "tps") return [...list].sort((a, b) => (b.tps || 0) - (a.tps || 0));
+      return list;
+    };
+
   function renderModels() {
-    const models = rangeModels();
-    for (const item of models) {
-      item.cost = bucketCost(item, unitFor(item.model));
-    }
+    const models = sortBy(rangeModels().map(item => ({ ...item, cost: bucketCost(item, unitFor(item.model)) })), state.modelSort);
     renderDonut($("model-donut"), models, "model", "模型");
     renderBars($("models"), models, {
       nameKey: "model",
@@ -1342,7 +1363,7 @@
   }
 
   function renderProjects() {
-    const projects = rangeProjects();
+    const projects = sortBy(rangeProjects(), state.projectSort);
     renderDonut($("project-donut"), projects, "project", "项目");
     renderBars($("projects"), projects, {
       nameKey: "project",
@@ -1370,7 +1391,8 @@
     $("hour-tabs").hidden = false;
     const speedBtn = $("hour-tabs").querySelector('button[data-metric="speed"]');
     if (speedBtn) speedBtn.hidden = !hasSpeed;
-    $("hour-title").textContent = isHeatmap ? "活跃热力图" : speedMode ? "活跃时段 · tok/s" : "活跃时段";
+    const titleTextEl = $("hour-title-text");
+    if (titleTextEl) titleTextEl.textContent = isHeatmap ? "活跃热力图" : speedMode ? "活跃时段 · tok/s" : "活跃时段";
     if (isHeatmap) {
       const series = detail.series || [];
       const byDay = new Map(series.map(d => [d.day, d]));
@@ -1408,7 +1430,7 @@
       $("hour-badge").textContent = "近 20 周 · " + activeDays + " 天活跃 · " + fmtTokens(sumTokens);
       container.innerHTML = '<div class="heatmap-wrap">' +
         '<div class="heatmap-grid">' +
-        cells.map(c => '<span class="hm-cell" data-lv="' + levelOf(c.val) + '" title="' + c.key + ' · ' +
+        cells.map(c => '<span class="hm-cell' + (state.selectedDay === c.key ? ' is-selected' : '') + '" data-day="' + c.key + '" data-lv="' + levelOf(c.val) + '" title="' + c.key + ' · ' +
           (c.val > 0 ? fmtTokens(c.val) + ' tokens · ' + fmtMoney((c.row && c.row.cost) || 0) + ' · ' + fmtCount((c.row && c.row.records) || 0) + ' 请求' : '无用量') +
           '"></span>').join("") +
         '</div>' +
@@ -1544,8 +1566,23 @@
 
   function filterSessions(list) {
     const q = (state.sessionQuery || "").trim().toLowerCase();
-    if (!q) return list;
+    const agent = state.source === "overview" ? (state.sessionAgent || "all") : "all";
+    const day = state.selectedDay || "";
+    const agentFilterEl = $("session-agent-filter");
+    if (agentFilterEl) agentFilterEl.hidden = state.source !== "overview";
+    const dayPill = $("day-filter-pill");
+    if (dayPill) {
+      dayPill.hidden = !day;
+      if (day) dayPill.textContent = "📅 " + day + " ×";
+    }
     return list.filter(item => {
+      if (agent !== "all" && item._agent !== agent) return false;
+      if (day) {
+        const lastDay = item.lastAt ? localDayKey(new Date(item.lastAt)) : "";
+        const firstDay = item.firstAt ? localDayKey(new Date(item.firstAt)) : "";
+        if (lastDay !== day && firstDay !== day) return false;
+      }
+      if (!q) return true;
       if (String(item.project || "").toLowerCase().includes(q)) return true;
       if (String(item.cwd || "").toLowerCase().includes(q)) return true;
       return (item.models || []).some(m => String(m).toLowerCase().includes(q));
@@ -1586,10 +1623,12 @@
         ? item.tps.toFixed(1) + ' <span class="muted">tok/s</span>'
         : (isWorkBuddy && item.credit ? item.credit.toFixed(1) + ' <span class="muted">积分</span>' : '<span class="muted">—</span>');
       const open = state.openSession === item.id;
+      const agentDotColor = item._agent === "codex" ? "#6366f1" : item._agent === "antigravity" ? "#f59e0b" : item._agent === "workbuddy" ? "#10b981" : "";
+      const agentDot = agentDotColor ? '<span class="agent-dot-sm" style="background:' + agentDotColor + '" title="' + escapeHtml(item._agent) + '"></span>' : '';
       return [
         '<tr class="session-row' + (open ? ' is-open' : '') + '" data-session="' + escapeHtml(item.id) + '">',
         '  <td class="muted" title="' + escapeHtml(item.lastAt || "") + '">' + relTime(item.lastAt) + '</td>',
-        '  <td class="proj" title="' + escapeHtml(item.cwd || "") + '"><span class="row-caret">▸</span>' + escapeHtml(item.project) + '</td>',
+        '  <td class="proj" title="' + escapeHtml(item.cwd || "") + '"><span class="row-caret">▸</span>' + agentDot + escapeHtml(item.project) + '</td>',
         '  <td class="model-cell"><div class="model-chips">' + chips + '</div></td>',
         '  <td class="num">' + fmtTokens(item.totalTokens) + '</td>',
         '  <td class="num">' + fmtCount(item.records) + '</td>',

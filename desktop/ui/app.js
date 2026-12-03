@@ -242,6 +242,61 @@
         renderSessions();
       });
     }
+    const modelSortEl = $("model-sort");
+    if (modelSortEl) {
+      modelSortEl.addEventListener("click", event => {
+        const btn = event.target.closest("button[data-sort]");
+        if (!btn || btn.dataset.sort === state.modelSort) return;
+        state.modelSort = btn.dataset.sort;
+        syncPressed(modelSortEl, "data-sort", state.modelSort);
+        renderModels();
+      });
+    }
+    const projectSortEl = $("project-sort");
+    if (projectSortEl) {
+      projectSortEl.addEventListener("click", event => {
+        const btn = event.target.closest("button[data-sort]");
+        if (!btn || btn.dataset.sort === state.projectSort) return;
+        state.projectSort = btn.dataset.sort;
+        syncPressed(projectSortEl, "data-sort", state.projectSort);
+        renderProjects();
+      });
+    }
+    const agentFilterEl = $("session-agent-filter");
+    if (agentFilterEl) {
+      agentFilterEl.addEventListener("click", event => {
+        const btn = event.target.closest("button[data-agent]");
+        if (!btn || btn.dataset.agent === state.sessionAgent) return;
+        state.sessionAgent = btn.dataset.agent;
+        syncPressed(agentFilterEl, "data-agent", state.sessionAgent);
+        renderSessions();
+      });
+    }
+    const dayPill = $("day-filter-pill");
+    if (dayPill) {
+      dayPill.addEventListener("click", () => {
+        state.selectedDay = "";
+        renderHours();
+        renderSessions();
+      });
+    }
+    $("hours").addEventListener("click", event => {
+      const cell = event.target.closest(".hm-cell[data-day]");
+      if (!cell) return;
+      const day = cell.dataset.day;
+      state.selectedDay = state.selectedDay === day ? "" : day;
+      renderHours();
+      renderSessions();
+    });
+    $("chart").addEventListener("click", () => {
+      const series = rangeSeries();
+      if (state.hover >= 0 && state.hover < series.length) {
+        const day = series[state.hover].day;
+        state.selectedDay = state.selectedDay === day ? "" : day;
+        renderHours();
+        renderSessions();
+      }
+    });
     // 点会话行展开该会话的模型明细（对齐 CC Switch 请求日志的点开形式）
     $("session-body").addEventListener("click", event => {
       const row = event.target.closest("tr.session-row");

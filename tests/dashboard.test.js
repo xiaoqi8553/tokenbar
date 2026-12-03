@@ -321,3 +321,12 @@ test("4.0 左侧边栏工作台、高对比三色与直达完整看板", () => {
   assert.match(dashboard, /\.hours\.is-heatmap/);
   assert.match(dashboard, /classList\.toggle\("is-heatmap",\s*isHeatmap\)/);
 });
+
+test("5.0 统一口径、固定工具栏、保留图标及互动筛选", () => {
+  assert.match(dashboard, /id="hour-title-text"/);
+  assert.match(dashboard, /id="model-sort"/);
+  assert.match(dashboard, /id="project-sort"/);
+  assert.match(dashboard, /id="session-agent-filter"/);
+  assert.match(dashboard, /id="day-filter-pill"/);
+  assert.match(dashboard, /\.chart-tools,\s*\.session-tools,\s*\.dist-tools\s*\{[\s\S]*?margin-left:\s*auto/);
+});
