@@ -81,7 +81,7 @@ test("desktop/ui 源片段齐全且全部原样嵌入产物", () => {
   const uiDir = path.join(root, "desktop/ui");
   const fragments = [
     "tokens.css", "layout.css", "layout.html", "format.js",
-    "charts.js", "render.js", "auth-panel.js", "app.js"
+    "charts.js", "quota-board.js", "render.js", "auth-panel.js", "app.js"
   ];
   for (const file of ["base.html", ...fragments]) {
     const stat = fs.statSync(path.join(uiDir, file));
@@ -91,8 +91,8 @@ test("desktop/ui 源片段齐全且全部原样嵌入产物", () => {
   const base = read("desktop/ui/base.html");
   for (const marker of [
     "/*__TOKENS_CSS__*/", "/*__LAYOUT_CSS__*/", "<!--__LAYOUT_HTML__-->",
-    "/*__FORMAT_JS__*/", "/*__CHARTS_JS__*/", "/*__RENDER_JS__*/",
-    "/*__AUTH_PANEL_JS__*/", "/*__APP_JS__*/"
+    "/*__FORMAT_JS__*/", "/*__CHARTS_JS__*/", "/*__QUOTA_BOARD_JS__*/",
+    "/*__RENDER_JS__*/", "/*__AUTH_PANEL_JS__*/", "/*__APP_JS__*/"
   ]) {
     assert.equal(base.split(marker).length - 1, 1, "占位标记 " + marker + " 应恰好出现一次");
     assert.equal(html.includes(marker), false, "构建后不应残留 " + marker);

@@ -40,7 +40,17 @@
       </button>
     </nav>
 
-    <div class="sidebar-quotas" id="sidebar-quotas"></div>
+    <section class="quota-board" id="quota-board" aria-label="账号额度">
+      <div class="qb-head">
+        <span class="qb-title">账号额度</span>
+        <button type="button" class="qb-refresh" id="qb-refresh" title="刷新当前账号额度" aria-label="刷新账号额度">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/>
+          </svg>
+        </button>
+      </div>
+      <div class="qb-body" id="qb-body"></div>
+    </section>
 
     <div class="sidebar-foot">
       <button class="side-btn" id="btn-auth" title="实时额度 · 切换账号" aria-label="实时额度">

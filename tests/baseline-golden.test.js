@@ -82,12 +82,39 @@ function buildFixtureStore() {
   return store;
 }
 
+/**
+ * 快照里含「最近 N 天」的日历桶，直接跑会随真实日期漂移（第二天必红）。
+ * 这里把时钟钉在一个固定时刻：取 12:00 Asia/Shanghai，UTC 与东八区都落在同一天，
+ * 让快照只校验数据口径、不校验今天是几号。
+ */
+const FROZEN_NOW = "2026-11-22T04:00:00.000Z";
+
+function withFrozenClock(fn) {
+  const RealDate = Date;
+  const fixed = new RealDate(FROZEN_NOW).getTime();
+  class FrozenDate extends RealDate {
+    constructor(...args) {
+      if (args.length === 0) super(fixed);
+      else super(...args);
+    }
+    static now() { return fixed; }
+  }
+  global.Date = FrozenDate;
+  try {
+    return fn();
+  } finally {
+    global.Date = RealDate;
+  }
+}
+
 function goldenPayload() {
-  const store = buildFixtureStore();
-  return {
-    detail: store.detailSnapshot(),
-    fast: store.snapshot()
-  };
+  return withFrozenClock(() => {
+    const store = buildFixtureStore();
+    return {
+      detail: store.detailSnapshot(),
+      fast: store.snapshot()
+    };
+  });
 }
 
 test("3.0 M1 数据口径黄金快照：深度重构前后输出必须逐字段一致", () => {

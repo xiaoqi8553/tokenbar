@@ -1729,21 +1729,8 @@
       const d = state.data[key];
       if (pill) pill.textContent = d && d.totals ? fmtTokens(d.totals.totalTokens) : "—";
     }
-    const sq = $("sidebar-quotas");
-    if (sq) {
-      const qRows = [];
-      const codex5h = state.status && state.status.quota && state.status.quota.session;
-      if (codex5h) {
-        const pct = Math.max(0, Math.min(100, codex5h.usedPercent || 0));
-        qRows.push('<div class="sq-row"><div class="sq-head"><span>Codex 5h</span><b>' + Math.round(pct) + '%</b></div><div class="sq-bar"><i style="width:' + pct + '%;background:#6366f1"></i></div></div>');
-      }
-      const agyGem = state.status && state.status.antigravityQuota && state.status.antigravityQuota.gemini && state.status.antigravityQuota.gemini.primary;
-      if (agyGem) {
-        const pct = Math.max(0, Math.min(100, agyGem.usedPercent || 0));
-        qRows.push('<div class="sq-row"><div class="sq-head"><span>AGY Gemini</span><b>' + Math.round(pct) + '%</b></div><div class="sq-bar"><i style="width:' + pct + '%;background:#f59e0b"></i></div></div>');
-      }
-      sq.innerHTML = qRows.join("");
-    }
+    // V5.1：侧边栏额度面板由 quota-board.js 统一渲染（账号 → 额度窗口 → 倒计时）
+    if (typeof renderQuotaBoard === "function") renderQuotaBoard();
     if (typeof syncAuthTopLabel === "function") syncAuthTopLabel();
   }
 

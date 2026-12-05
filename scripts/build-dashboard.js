@@ -24,6 +24,7 @@ const PARTS = [
   { marker: "<!--__LAYOUT_HTML__-->", file: "layout.html" },
   { marker: "/*__FORMAT_JS__*/", file: "format.js" },
   { marker: "/*__CHARTS_JS__*/", file: "charts.js" },
+  { marker: "/*__QUOTA_BOARD_JS__*/", file: "quota-board.js" },
   { marker: "/*__RENDER_JS__*/", file: "render.js" },
   { marker: "/*__AUTH_PANEL_JS__*/", file: "auth-panel.js" },
   { marker: "/*__APP_JS__*/", file: "app.js" }

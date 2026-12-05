@@ -355,6 +355,7 @@
   bindButtons();
   bindSign();
   bindAuth();
+  startQuotaBoard();
   loadAbleSci();
   bindChartHover();
 
@@ -379,6 +380,8 @@
         if (!status) return;
         state.status = status;
         renderStats();
+        // 主进程后台刷新完额度会把新快照推过来，侧边栏账号卡片跟着重读缓存
+        if (typeof loadQuotaAccounts === "function") loadQuotaAccounts();
       });
     }
     load().catch(() => {});
