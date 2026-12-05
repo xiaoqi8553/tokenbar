@@ -2733,21 +2733,38 @@
     }
   }
 
-  /** 顶部刷新：先重读账号清单，再静默查一遍两组各自当前账号 */
+  /** 顶部刷新：先重读账号清单，再串行把所有账号的实时额度都拉一遍 */
   async function refreshQuotaBoard() {
     const button = $("qb-refresh");
     if (button) button.dataset.busy = "1";
     try {
       await loadQuotaAccounts();
-      const jobs = [];
       for (const agent of QUOTA_AGENTS) {
         const group = quotaBoard[agent.key];
-        const target = group.accounts.find(item => item.id === group.activeId) || group.accounts[0];
-        if (target) jobs.push(fetchQuotaFor(agent.key, target.id));
+        for (const account of group.accounts) {
+          if (account.isHidden) continue;
+          await fetchQuotaFor(agent.key, account.id);
+        }
       }
-      await Promise.all(jobs);
     } finally {
       if (button) button.dataset.busy = "0";
+    }
+  }
+
+  /**
+   * 首屏补齐：没有缓存额度的账号静默查一次，让「不同账号」一进来就有数字。
+   * 串行 + 限量，避免一次开机把接口打爆；失败只标在单个账号上。
+   */
+  async function warmQuotaBoard(limit) {
+    let budget = Number(limit) > 0 ? Number(limit) : 6;
+    for (const agent of QUOTA_AGENTS) {
+      const group = quotaBoard[agent.key];
+      for (const account of group.accounts) {
+        if (budget <= 0) return;
+        if (account.isHidden || account.quota || account.error) continue;
+        budget -= 1;
+        await fetchQuotaFor(agent.key, account.id);
+      }
     }
   }
 
@@ -2776,7 +2793,7 @@
   function startQuotaBoard() {
     bindQuotaBoard();
     renderQuotaBoard();
-    loadQuotaAccounts();
+    loadQuotaAccounts().then(() => warmQuotaBoard(6)).catch(() => {});
     if (quotaBoard.timer) clearInterval(quotaBoard.timer);
     quotaBoard.timer = setInterval(tickQuotaBoard, 15_000);
   }
