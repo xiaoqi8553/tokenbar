@@ -60,5 +60,11 @@ contextBridge.exposeInMainWorld("dashboard", {
   /** Antigravity 实时额度（只读本机钥匙串 gemini:antigravity 与官方用量接口） */
   antigravityAuthList: () => ipcRenderer.invoke("antigravity-auth:list"),
   antigravityAuthFetch: (accountId, opts) => ipcRenderer.invoke("antigravity-auth:fetch", accountId, opts),
-  antigravityAuthActive: opts => ipcRenderer.invoke("antigravity-auth:active", opts)
+  antigravityAuthActive: opts => ipcRenderer.invoke("antigravity-auth:active", opts),
+  /** Antigravity 多账号：添加（浏览器 OAuth / 粘贴 refresh_token）与移除 */
+  antigravityAuthAddStart: () => ipcRenderer.invoke("antigravity-auth:add-start"),
+  antigravityAuthAddPoll: sessionId => ipcRenderer.invoke("antigravity-auth:add-poll", sessionId),
+  antigravityAuthAddCancel: sessionId => ipcRenderer.invoke("antigravity-auth:add-cancel", sessionId),
+  antigravityAuthAddToken: refreshToken => ipcRenderer.invoke("antigravity-auth:add-token", refreshToken),
+  antigravityAuthRemove: accountId => ipcRenderer.invoke("antigravity-auth:remove", accountId)
 });

@@ -24,7 +24,7 @@ function registerDashboardHandlers(ctx) {
 
   ctx.ipcMain.handle("dashboard:refresh", async () => {
     if (!ctx.store) throw new Error("用量数据层尚未初始化，请稍候重试");
-    await ctx.store.refresh({ full: true });
+    await ctx.store.refresh({ full: false });
     const detail = await ctx.store.buildDetail({ onProgress: progress => ctx.pushDetailProgress(ctx, progress) });
     ctx.latestStatus = ctx.store.snapshot();
     ctx.attachWorkBuddySummary(ctx);
@@ -33,6 +33,7 @@ function registerDashboardHandlers(ctx) {
     ctx.attachAntigravityQuota(ctx);
     ctx.updateTray(ctx);
     ctx.pushStatusToPopover(ctx);
+    ctx.refreshLiveQuota(ctx, true).catch(() => {});
     return detail;
   });
 
@@ -46,7 +47,7 @@ function registerDashboardHandlers(ctx) {
 
   ctx.ipcMain.handle("dashboard:workbuddy-refresh", async () => {
     if (!ctx.wbStore) return null;
-    const detail = await ctx.wbStore.build({ onProgress: progress => ctx.pushDetailProgress(ctx, progress), force: true });
+    const detail = await ctx.wbStore.build({ onProgress: progress => ctx.pushDetailProgress(ctx, progress), force: false });
     ctx.attachWorkBuddySummary(ctx);
     return detail;
   });
@@ -62,9 +63,9 @@ function registerDashboardHandlers(ctx) {
 
   ctx.ipcMain.handle("dashboard:antigravity-refresh", async () => {
     if (!ctx.agyStore) return null;
-    const detail = await ctx.agyStore.build({ onProgress: progress => ctx.pushDetailProgress(ctx, progress), force: true });
+    const detail = await ctx.agyStore.build({ onProgress: progress => ctx.pushDetailProgress(ctx, progress), force: false });
     ctx.attachAntigravitySummary(ctx);
-    await ctx.refreshAntigravityQuota(ctx, true).catch(() => {});
+    ctx.refreshAntigravityQuota(ctx, true).catch(() => {});
     return detail;
   });
 

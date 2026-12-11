@@ -48,7 +48,10 @@ const DASHBOARD_INVOKE = [
   "codex-auth:list", "codex-auth:fetch", "codex-auth:active",
   "codex-auth:device-start", "codex-auth:device-poll", "codex-auth:device-status",
   "codex-auth:device-cancel", "codex-auth:hide", "codex-auth:unhide",
-  "antigravity-auth:list", "antigravity-auth:fetch", "antigravity-auth:active"
+  "antigravity-auth:list", "antigravity-auth:fetch", "antigravity-auth:active",
+  // V5.2：额度面板里「＋ 添加账号」——浏览器 OAuth 会话 + 手动令牌 + 移除
+  "antigravity-auth:add-start", "antigravity-auth:add-poll", "antigravity-auth:add-cancel",
+  "antigravity-auth:add-token", "antigravity-auth:remove"
 ];
 const DASHBOARD_METHODS = [
   "getDetail", "refresh", "getStatus", "getMeta", "workbuddyDetail", "workbuddyRefresh",
@@ -58,7 +61,9 @@ const DASHBOARD_METHODS = [
   "codexAuthList", "codexAuthFetch", "codexAuthActive", "codexAuthDeviceStart",
   "codexAuthDevicePoll", "codexAuthDeviceStatus", "codexAuthDeviceCancel",
   "codexAuthHide", "codexAuthUnhide",
-  "antigravityAuthList", "antigravityAuthFetch", "antigravityAuthActive"
+  "antigravityAuthList", "antigravityAuthFetch", "antigravityAuthActive",
+  "antigravityAuthAddStart", "antigravityAuthAddPoll", "antigravityAuthAddCancel",
+  "antigravityAuthAddToken", "antigravityAuthRemove"
 ];
 const CODEXBAR_INVOKE = [
   "popover:refresh", "popover:open-dashboard", "popover:open-status-page",
@@ -71,7 +76,7 @@ const CODEXBAR_INVOKE = [
 const CODEXBAR_EVENTS = ["popover:status", "ablesci:changed"];
 const CODEXBAR_SEND = ["popover:set-height"];
 
-test("dashboard-preload 白名单逐字锁死：31 个方法、29 个 invoke channel", () => {
+test("dashboard-preload 白名单逐字锁死：36 个方法、34 个 invoke channel", () => {
   const names = methods(dashboardPreload);
   assert.ok(names.length >= 22, `window.dashboard 方法数 ${names.length} < 22`);
   assert.deepEqual([...names].sort(), [...DASHBOARD_METHODS].sort());

@@ -4,6 +4,8 @@
  * antigravity-quota-store.cjs — 对齐 CC Switch `agy_account` 口径，查询 Antigravity 官方订阅剩余额度。
  *
  * 数据来源优先级（只读不改写原凭据）：
+ *   0. TokenBar 自管账号表 `antigravity-accounts.json`（用户在额度面板里「添加账号」加进来的，
+ *      凭据由 antigravity-accounts-store.cjs 加密保管；本模块只通过 `extraAccounts` 读）；
  *   1. 系统钥匙串中 `gemini:antigravity` 条目（Windows 凭据管理器 `CredReadW` / macOS Keychain），
  *      支持 `AGY_CREDENTIAL_FILE` 环境变量或注入 `readLiveCredential` 替换；
  *   2. CC Switch 自管多账号副本 `~/.cc-switch/agy_accounts.json`（只读）。
@@ -481,7 +483,30 @@ function createAntigravityQuotaStore(options = {}) {
     const bySub = new Map();
     const byRefresh = new Map();
 
-    // 1. 先读 ~/.cc-switch/agy_accounts.json（若用户使用 CC Switch 管了多个号）
+    // 0. TokenBar 自管账号（用户在额度面板里手动加的，凭据加密存在自己的数据目录）
+    //    放最前面：这是用户显式添加的，理应排在只读来源之前。
+    const extra = typeof options.extraAccounts === "function"
+      ? (options.extraAccounts() || [])
+      : (Array.isArray(options.extraAccounts) ? options.extraAccounts : []);
+    for (const entry of extra) {
+      if (!entry || !entry.credential) continue;
+      const rt = refreshTokenOf(entry.credential);
+      if (!rt || byRefresh.has(rt)) continue;
+      const id = nonEmpty(entry.id) || `agy:${shaShort(rt)}`;
+      const acct = {
+        id,
+        sub: nonEmpty(entry.sub),
+        email: nonEmpty(entry.email) || extractIdentityFromCred(entry.credential).email,
+        source: "tokenbar",
+        isActive: false,
+        credential: mergeFresherTokenCopy(id, entry.credential)
+      };
+      accounts.push(acct);
+      if (acct.sub) bySub.set(acct.sub, acct);
+      byRefresh.set(rt, acct);
+    }
+
+    // 1. 再读 ~/.cc-switch/agy_accounts.json（若用户使用 CC Switch 管了多个号）
     let ccAccounts = {};
     if (ccSwitchAccountsFile && fs.existsSync(ccSwitchAccountsFile)) {
       try {
@@ -496,6 +521,8 @@ function createAntigravityQuotaStore(options = {}) {
       if (!entry || !entry.credential) continue;
       const rt = refreshTokenOf(entry.credential);
       if (!rt) continue;
+      // 已经在 TokenBar 自管清单里（同一个 refresh_token）就不重复列出
+      if (byRefresh.has(rt) || (subKey && bySub.has(subKey))) continue;
       const id = `cc:${subKey}`;
       const acct = {
         id,
@@ -521,7 +548,9 @@ function createAntigravityQuotaStore(options = {}) {
 
       if (matched) {
         matched.isActive = true;
-        matched.source = "keychain";
+        // 用户自己加的账号被钥匙串认出「就是当前登录的这个」时，保留 tokenbar 来源标记，
+        // 面板才能继续给它显示「移除」按钮
+        if (matched.source !== "tokenbar") matched.source = "keychain";
         // 只保留较新的那份令牌
         const liveExp = tokenExpiryMs(liveCred);
         const curExp = tokenExpiryMs(matched.credential);
@@ -600,6 +629,11 @@ function createAntigravityQuotaStore(options = {}) {
       id_token: account.credential.id_token || null
     });
     saveDiskCache();
+    // Google 偶尔会在续期时轮换 refresh_token：把新令牌回写给 TokenBar 自管账号表，
+    // 否则下次启动还拿着已作废的旧令牌。只读来源（钥匙串 / CC Switch）不回写。
+    if (typeof options.onTokenRefreshed === "function") {
+      try { options.onTokenRefreshed(account.id, account.credential); } catch { /* 回写失败不影响本次查询 */ }
+    }
     return json.access_token;
   }
 

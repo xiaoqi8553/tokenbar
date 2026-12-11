@@ -62,6 +62,7 @@ function userDataPaths(ctx) {
     workbuddyCache: path.join(userData, "data", "workbuddy-detail-cache.json"),
     antigravityCache: path.join(userData, "data", "antigravity-detail-cache.json"),
     antigravityQuotaCache: path.join(userData, "data", "antigravity-quota-cache.json"),
+    antigravityAccounts: path.join(userData, "data", "antigravity-accounts.json"),
     ccSwitchAgyAccounts: path.join(ctx.os.homedir(), ".cc-switch", "agy_accounts.json"),
     pricing: path.join(userData, "data", "pricing.json"),
     ablesciAccounts: path.join(userData, "data", "ablesci-accounts.json"),

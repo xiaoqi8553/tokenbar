@@ -47,7 +47,8 @@ test("侧边栏额度面板结构：Agent 分组 + 账号卡 + 倒计时节点",
   assert.ok(dashboard.includes("qb-row"), "额度窗口行必须存在");
   assert.ok(dashboard.includes("qb-eta-t"), "倒计时文本节点必须存在");
   assert.ok(dashboard.includes("data-reset-at"), "倒计时依赖重置时刻属性");
-  assert.ok(dashboard.includes("qb-models"), "账号下方应展示今日模型用量");
+  assert.equal(dashboard.includes("qb-models"), false, "账号下方的今日模型用量已移除，避免与顶部总量卡重复");
+  assert.equal(dashboard.includes("todayModelUsage"), false, "今日用量渲染逻辑应一并删除");
 });
 
 test("旧版两条微缩额度条零残留", () => {
@@ -129,4 +130,38 @@ test("quotaRowsFor：Antigravity 按 order 展开每一档，标签压缩", () =
 test("quotaRowsFor：没有缓存额度时返回空数组，交给查询按钮", () => {
   assert.deepEqual(helpers.quotaRowsFor("codex", { quota: null }), []);
   assert.deepEqual(helpers.quotaRowsFor("antigravity", {}), []);
+});
+
+// ---------------------------------------------------------------- V5.2 添加账号
+
+test("添加账号入口：每个 Agent 组都有 ＋ 按钮与内嵌面板", () => {
+  assert.ok(dashboard.includes('data-qb-add="'), "分组底部应有「＋ 添加账号」按钮");
+  assert.ok(dashboard.includes("qb-addpanel"), "添加面板应内嵌在分组里（不另开弹窗）");
+  assert.ok(dashboard.includes("data-qb-addcancel"), "面板必须能关闭");
+  assert.ok(dashboard.includes("data-qb-addopen"), "浏览器打不开时应能手动重开授权页");
+  assert.ok(dashboard.includes("data-qb-addtoken"), "Gemini 要有「手动粘贴令牌」兜底");
+  assert.ok(dashboard.includes("data-qb-addretry"), "失败后应能原地重试");
+  // 移除按钮只给自管账号（source === "tokenbar"）
+  assert.ok(dashboard.includes('data-qb-del="'), "自管账号应有移除按钮");
+  assert.match(dashboard, /source === "tokenbar"/, "移除按钮必须按来源判定，只读账号不给按钮");
+});
+
+test("添加账号走的是真实 IPC：Codex 设备码 + Antigravity OAuth 双链路", () => {
+  for (const fn of ["codexAuthDeviceStart", "codexAuthDevicePoll", "codexAuthDeviceCancel",
+    "antigravityAuthAddStart", "antigravityAuthAddPoll", "antigravityAuthAddCancel",
+    "antigravityAuthAddToken", "antigravityAuthRemove"]) {
+    assert.ok(dashboard.includes("." + fn), "看板应调用 " + fn);
+  }
+  // 轮询必须能被打断：关闭面板 / 换会话后要丢弃迟到结果
+  assert.match(dashboard, /quotaAdd\.sessionId !== sessionId/, "轮询结果要按会话校验，避免串号");
+});
+
+test("添加账号样式齐全：面板 / 配对码 / 小按钮 / 移除按钮", () => {
+  const css = fs.readFileSync(path.join(__dirname, "..", "desktop", "ui", "layout.css"), "utf8");
+  for (const cls of [".qb-group-foot", ".qb-add ", ".qb-addpanel", ".qb-addhead", ".qb-addstatus",
+    ".qb-code", ".qb-addrow", ".qb-mini", ".qb-token", ".qb-del"]) {
+    assert.ok(css.includes(cls), "layout.css 缺少 " + cls);
+  }
+  // 移除按钮平时隐形，hover 才出现，避免侧边栏一排 ×
+  assert.match(css, /\.qb-acct:hover \.qb-del \{ opacity: \.75; \}/);
 });

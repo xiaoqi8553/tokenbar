@@ -26,6 +26,24 @@
     quotaBoard.collapsed = {};
   }
 
+  /**
+   * 「＋ 添加账号」面板的临时状态（V5.2）。
+   * agent 非空即表示该组的添加面板是展开的；step 驱动面板文案与按钮：
+   *   starting（正在申请）→ waiting（等浏览器授权）→ done / error
+   */
+  const quotaAdd = {
+    agent: "",
+    step: "",
+    sessionId: "",
+    code: "",
+    url: "",
+    status: "",
+    token: "",
+    manual: false,
+    timer: null
+  };
+  let quotaAddPolling = false;
+
   /** 额度窗口的剩余百分比（0~100）；字段缺失时按「已用」反推 */
   function quotaRemaining(tier) {
     if (!tier) return null;
@@ -104,19 +122,6 @@
     return rows;
   }
 
-  /** 数据源「今日」各模型 token 用量，按用量降序取前 N 个 */
-  function todayModelUsage(source, limit) {
-    const detail = state.data && state.data[source];
-    if (!detail || !detail.modelDays) return [];
-    const bucket = detail.modelDays[localDayKey(new Date())];
-    if (!bucket) return [];
-    return Object.entries(bucket)
-      .map(([model, value]) => ({ model, tokens: Number(value && value.totalTokens) || 0 }))
-      .filter(item => item.tokens > 0)
-      .sort((a, b) => b.tokens - a.tokens)
-      .slice(0, Number(limit) || 3);
-  }
-
   function normalizeAccountList(data) {
     if (!data || typeof data !== "object") return { accounts: [], activeId: null };
     return {
@@ -147,7 +152,13 @@
           : '<span class="qb-tag">' + escapeHtml((account && account.planType) || "账号") + '</span>';
     const head = '<div class="qb-acct-head">' +
       '<span class="qb-mail" title="' + escapeHtml((account && account.email) || "") + '">' +
-      escapeHtml((account && account.email) || "未命名账号") + '</span>' + tag + '</div>';
+      escapeHtml((account && account.email) || "未命名账号") + '</span>' + tag +
+      // 只有用户自己加进来的号能移除；钥匙串 / CC Switch 的账号只读，不给按钮免得误会
+      (account && account.source === "tokenbar"
+        ? '<button type="button" class="qb-del" data-qb-del="' + escapeHtml(account.id) +
+          '" title="从 TokenBar 移除（不影响 Antigravity 里的登录）">×</button>'
+        : "") +
+      '</div>';
     const body = rows.length
       ? rows.map(row => {
         const eta = fmtEta(row.resetsAt);
@@ -167,9 +178,238 @@
       '" data-qb-acct="' + escapeHtml((account && account.id) || "") + '"' + fetchAttr + '>' + head + body + '</div>';
   }
 
+  // --------------------------------------------------------------- 添加账号（V5.2）
+  // 两条链路：
+  //   Codex  → 复用已有 OAuth 设备码授权（配对码 + 官方验证页）
+  //   Gemini → 主进程起 127.0.0.1 回环端口，把 Google 登录页交给系统浏览器；
+  //            另给「手动粘贴 refresh_token」兜底。
+
+  function clearQuotaAddTimer() {
+    if (quotaAdd.timer) { clearInterval(quotaAdd.timer); quotaAdd.timer = null; }
+  }
+
+  /** 收起添加面板；cancelRemote 时通知主进程释放配对码 / 关掉回环端口 */
+  function closeQuotaAdd(cancelRemote) {
+    clearQuotaAddTimer();
+    const api = window.dashboard;
+    const sessionId = quotaAdd.sessionId;
+    const agent = quotaAdd.agent;
+    quotaAdd.agent = "";
+    quotaAdd.step = "";
+    quotaAdd.sessionId = "";
+    quotaAdd.code = "";
+    quotaAdd.url = "";
+    quotaAdd.status = "";
+    quotaAdd.token = "";
+    quotaAdd.manual = false;
+    if (cancelRemote && sessionId && api) {
+      const fn = agent === "codex" ? api.codexAuthDeviceCancel : api.antigravityAuthAddCancel;
+      if (typeof fn === "function") {
+        try { Promise.resolve(fn(sessionId)).catch(() => {}); } catch { /* 忽略 */ }
+      }
+    }
+    renderQuotaBoard();
+  }
+
+  function quotaAddPanelHtml(agent) {
+    const isCodex = agent === "codex";
+    const tone = quotaAdd.step === "error" ? "err" : quotaAdd.step === "done" ? "ok" : "busy";
+    const parts = [
+      '<div class="qb-addhead"><b>' + (isCodex ? "添加 GPT / Codex 账号" : "添加 Gemini 账号") + '</b>' +
+      '<button type="button" class="qb-mini" data-qb-addcancel="1">关闭</button></div>',
+      '<div class="qb-addstatus is-' + tone + '">' + escapeHtml(quotaAdd.status || "准备中…") + '</div>'
+    ];
+    if (isCodex && quotaAdd.code) {
+      // 配对码单独占一行：和按钮挤在一起时 8 位码会被折成两行，抄写容易出错
+      parts.push('<div class="qb-code"><b>' + escapeHtml(quotaAdd.code) + '</b></div>');
+      parts.push('<div class="qb-addrow">' +
+        '<button type="button" class="qb-mini" data-qb-addcopy="1">复制配对码</button>' +
+        '<button type="button" class="qb-mini" data-qb-addopen="1">打开授权页</button></div>');
+    }
+    if (!isCodex && quotaAdd.step !== "done") {
+      parts.push('<div class="qb-addrow">' +
+        '<button type="button" class="qb-mini" data-qb-addopen="1">重开授权页</button>' +
+        '<button type="button" class="qb-mini" data-qb-manual="1">' +
+        (quotaAdd.manual ? "收起输入" : "手动输入") + '</button></div>');
+      if (quotaAdd.manual) {
+        parts.push('<div class="qb-addrow qb-addmanual">' +
+          '<input class="qb-token" type="password" spellcheck="false" autocomplete="off" placeholder="粘贴 refresh_token" value="' +
+          escapeHtml(quotaAdd.token) + '">' +
+          '<button type="button" class="qb-mini" data-qb-addtoken="1">保存</button></div>');
+      }
+    }
+    if (quotaAdd.step === "error") {
+      parts.push('<div class="qb-addrow"><button type="button" class="qb-mini" data-qb-addretry="' + agent + '">重试</button></div>');
+    }
+    return '<div class="qb-addpanel" data-add-agent="' + agent + '">' + parts.join("") + '</div>';
+  }
+
+  function openQuotaAddUrl() {
+    const api = window.dashboard;
+    if (!api || !quotaAdd.url) return;
+    if (typeof api.openExternal === "function") {
+      try { Promise.resolve(api.openExternal(quotaAdd.url)).catch(() => {}); } catch { /* 忽略 */ }
+    }
+  }
+
+  async function copyQuotaCode() {
+    if (!quotaAdd.code) return;
+    try {
+      await navigator.clipboard.writeText(quotaAdd.code);
+      quotaAdd.status = "配对码已复制";
+    } catch {
+      quotaAdd.status = "复制失败，请手动选中配对码";
+    }
+    renderQuotaBoard();
+  }
+
+  async function startQuotaAdd(agent) {
+    const api = window.dashboard;
+    if (!api) return;
+    closeQuotaAdd(true);
+    quotaAdd.agent = agent;
+    quotaAdd.step = "starting";
+    quotaAdd.status = agent === "codex" ? "正在申请一次性配对码…" : "正在启动 Google 登录…";
+    renderQuotaBoard();
+    try {
+      if (agent === "codex") {
+        if (typeof api.codexAuthDeviceStart !== "function") throw new Error("当前版本不支持设备码授权");
+        const session = await api.codexAuthDeviceStart();
+        if (quotaAdd.agent !== "codex") return; // 申请期间用户已关掉面板
+        quotaAdd.sessionId = session.sessionId;
+        quotaAdd.code = session.userCode || "";
+        quotaAdd.url = session.verifyUrl || "";
+        quotaAdd.step = "waiting";
+        quotaAdd.status = "在浏览器里输入配对码完成授权（每 " + (session.intervalSec || 5) + " 秒自动检查）…";
+        renderQuotaBoard();
+        const intervalMs = Math.max(3, Number(session.intervalSec) || 5) * 1000;
+        clearQuotaAddTimer();
+        quotaAdd.timer = setInterval(() => pollQuotaAdd(), intervalMs);
+        openQuotaAddUrl();
+      } else {
+        if (typeof api.antigravityAuthAddStart !== "function") throw new Error("当前版本不支持添加 Gemini 账号");
+        const session = await api.antigravityAuthAddStart();
+        if (quotaAdd.agent !== "antigravity") return;
+        quotaAdd.sessionId = session.sessionId;
+        quotaAdd.url = session.authUrl || "";
+        quotaAdd.step = "waiting";
+        // 主进程已经代开了浏览器，这里只更新文案
+        quotaAdd.status = "已在浏览器打开 Google 登录页，选要添加的号并允许访问…";
+        renderQuotaBoard();
+        clearQuotaAddTimer();
+        quotaAdd.timer = setInterval(() => pollQuotaAdd(), 2000);
+      }
+    } catch (error) {
+      quotaAdd.step = "error";
+      quotaAdd.status = "添加失败：" + (error && error.message ? error.message : String(error));
+      renderQuotaBoard();
+    }
+  }
+
+  async function pollQuotaAdd() {
+    const api = window.dashboard;
+    const agent = quotaAdd.agent;
+    const sessionId = quotaAdd.sessionId;
+    if (!api || !sessionId || quotaAddPolling) return;
+    const fn = agent === "codex" ? api.codexAuthDevicePoll : api.antigravityAuthAddPoll;
+    if (typeof fn !== "function") return;
+    quotaAddPolling = true;
+    try {
+      const result = await fn(sessionId);
+      // 面板已关 / 已换会话：丢弃迟到结果
+      if (quotaAdd.sessionId !== sessionId || quotaAdd.agent !== agent) return;
+      const status = result && result.status;
+      if (status === "pending") {
+        quotaAdd.status = "尚未完成授权，等待中…";
+        renderQuotaBoard();
+        return;
+      }
+      if (status === "denied" || status === "expired" || status === "error") {
+        clearQuotaAddTimer();
+        quotaAdd.step = "error";
+        quotaAdd.status = status === "denied"
+          ? "授权被拒绝，可重试"
+          : status === "expired"
+            ? "授权已超时，请重试"
+            : "授权失败：" + ((result && (result.error || result.errorDescription)) || "未知原因");
+        renderQuotaBoard();
+        return;
+      }
+      if (status === "success") {
+        clearQuotaAddTimer();
+        const email = (result.account && result.account.email) || result.email || "新账号";
+        quotaAdd.step = "done";
+        quotaAdd.status = "已添加 " + email;
+        quotaAdd.sessionId = "";
+        renderQuotaBoard();
+        await loadQuotaAccounts();
+        warmQuotaBoard(3);
+        // 成功后停一会儿再收起，让用户看到结果
+        setTimeout(() => { if (quotaAdd.step === "done") closeQuotaAdd(false); }, 2400);
+      }
+    } catch (error) {
+      if (quotaAdd.sessionId === sessionId) {
+        quotaAdd.status = "检查失败：" + (error && error.message ? error.message : String(error));
+        renderQuotaBoard();
+      }
+    } finally {
+      quotaAddPolling = false;
+    }
+  }
+
+  async function addQuotaToken() {
+    const api = window.dashboard;
+    if (!api || typeof api.antigravityAuthAddToken !== "function") return;
+    const token = String(quotaAdd.token || "").trim();
+    if (!token) {
+      quotaAdd.status = "请先粘贴 refresh_token";
+      renderQuotaBoard();
+      return;
+    }
+    quotaAdd.step = "starting";
+    quotaAdd.status = "正在校验 refresh_token…";
+    renderQuotaBoard();
+    try {
+      const result = await api.antigravityAuthAddToken(token);
+      clearQuotaAddTimer();
+      quotaAdd.step = "done";
+      quotaAdd.status = "已添加 " + ((result && result.account && result.account.email) || "新账号");
+      quotaAdd.token = "";
+      renderQuotaBoard();
+      await loadQuotaAccounts();
+      warmQuotaBoard(3);
+      setTimeout(() => { if (quotaAdd.step === "done") closeQuotaAdd(false); }, 2400);
+    } catch (error) {
+      quotaAdd.step = "error";
+      quotaAdd.status = "添加失败：" + (error && error.message ? error.message : String(error));
+      renderQuotaBoard();
+    }
+  }
+
+  async function removeQuotaAccount(agent, accountId) {
+    const api = window.dashboard;
+    if (!api || agent !== "antigravity" || typeof api.antigravityAuthRemove !== "function") return;
+    try {
+      await api.antigravityAuthRemove(accountId);
+      const group = quotaBoard[agent];
+      group.accounts = (group.accounts || []).filter(item => item.id !== accountId);
+      if (group.activeId === accountId) group.activeId = null;
+      renderQuotaBoard();
+      loadQuotaAccounts();
+    } catch (error) {
+      quotaBoard.error = error && error.message ? error.message : String(error);
+      renderQuotaBoard();
+    }
+  }
+
   function renderQuotaBoard() {
     const body = $("qb-body");
     if (!body) return;
+    // 添加账号时整块切过去：侧边栏本来就窄，面板挤在账号列表下面容易被裁掉
+    if (quotaAdd.agent) {
+      body.innerHTML = quotaAddPanelHtml(quotaAdd.agent);
+      return;
+    }
     if (!quotaBoard.loaded && !quotaBoard.error) {
       body.innerHTML = '<div class="qb-empty">正在读取本机账号…</div>';
       return;
@@ -186,15 +426,10 @@
       const detail = state.data && state.data[agent.key];
       const total = detail && detail.totals ? fmtTokens(detail.totals.totalTokens) : "—";
       const collapsed = Boolean(quotaBoard.collapsed[agent.key]);
-      const models = todayModelUsage(agent.key, 3);
-      const modelLine = models.length
-        ? '<span class="qb-models-tag">今日</span>' + models.map(item =>
-          '<span class="qb-model" title="' + escapeHtml(item.model) + '">' +
-          '<b>' + escapeHtml(item.model) + '</b>' + fmtTokens(item.tokens) + '</span>').join("")
-        : '<span class="qb-models-tag">今日暂无用量</span>';
       const rows = accounts.length
         ? accounts.map(account => quotaAccountHtml(agent.key, account, group.activeId)).join("")
         : '<div class="qb-empty">未检测到账号</div>';
+      const footer = '<button type="button" class="qb-add" data-qb-add="' + agent.key + '">＋ 添加账号</button>';
       return '<div class="qb-group" data-agent="' + agent.key + '">' +
         '<button type="button" class="qb-group-head" data-qb-toggle="' + agent.key + '" aria-expanded="' + String(!collapsed) + '">' +
         '<i class="qb-dot" style="background:' + agent.color + '"></i>' +
@@ -203,7 +438,7 @@
         '<span class="qb-chev">' + (collapsed ? "▸" : "▾") + '</span>' +
         '</button>' +
         '<div class="qb-group-body"' + (collapsed ? ' hidden' : '') + '>' + rows +
-        '<div class="qb-models">' + modelLine + '</div></div>' +
+        '<div class="qb-group-foot">' + footer + '</div></div>' +
         '</div>';
     }).join("");
     body.scrollTop = keepScroll;
@@ -277,19 +512,32 @@
     }
   }
 
-  /** 顶部刷新：先重读账号清单，再串行把所有账号的实时额度都拉一遍 */
+  /** 并发池：同时最多跑 concurrency 个任务，避免串行等待太久又不会把接口打爆 */
+  async function runPool(items, worker, concurrency = 4) {
+    let cursor = 0;
+    const runners = Array.from({ length: Math.min(concurrency, items.length) }, async () => {
+      while (cursor < items.length) {
+        const idx = cursor++;
+        await worker(items[idx]);
+      }
+    });
+    await Promise.all(runners);
+  }
+
+  /** 顶部刷新：先重读账号清单，再并发把所有可见账号的实时额度拉一遍 */
   async function refreshQuotaBoard() {
     const button = $("qb-refresh");
     if (button) button.dataset.busy = "1";
     try {
       await loadQuotaAccounts();
+      const tasks = [];
       for (const agent of QUOTA_AGENTS) {
         const group = quotaBoard[agent.key];
         for (const account of group.accounts) {
-          if (account.isHidden) continue;
-          await fetchQuotaFor(agent.key, account.id);
+          if (!account.isHidden) tasks.push({ agent: agent.key, id: account.id });
         }
       }
+      await runPool(tasks, t => fetchQuotaFor(t.agent, t.id), 4);
     } finally {
       if (button) button.dataset.busy = "0";
     }
@@ -297,19 +545,20 @@
 
   /**
    * 首屏补齐：没有缓存额度的账号静默查一次，让「不同账号」一进来就有数字。
-   * 串行 + 限量，避免一次开机把接口打爆；失败只标在单个账号上。
+   * 并发限量，避免一次开机把接口打爆；失败只标在单个账号上。
    */
   async function warmQuotaBoard(limit) {
-    let budget = Number(limit) > 0 ? Number(limit) : 6;
+    const max = Number(limit) > 0 ? Number(limit) : 6;
+    const tasks = [];
     for (const agent of QUOTA_AGENTS) {
       const group = quotaBoard[agent.key];
       for (const account of group.accounts) {
-        if (budget <= 0) return;
+        if (tasks.length >= max) break;
         if (account.isHidden || account.quota || account.error) continue;
-        budget -= 1;
-        await fetchQuotaFor(agent.key, account.id);
+        tasks.push({ agent: agent.key, id: account.id });
       }
     }
+    await runPool(tasks, t => fetchQuotaFor(t.agent, t.id), 4);
   }
 
   function bindQuotaBoard() {
@@ -324,11 +573,36 @@
         renderQuotaBoard();
         return;
       }
+      // 添加账号面板（优先级高于卡片查询：面板里的按钮都在可点卡片之外）
+      const addBtn = event.target.closest("[data-qb-add]");
+      if (addBtn) { startQuotaAdd(addBtn.getAttribute("data-qb-add")); return; }
+      if (event.target.closest("[data-qb-addcancel]")) { closeQuotaAdd(true); return; }
+      if (event.target.closest("[data-qb-addcopy]")) { copyQuotaCode(); return; }
+      if (event.target.closest("[data-qb-addopen]")) { openQuotaAddUrl(); return; }
+      if (event.target.closest("[data-qb-manual]")) {
+        quotaAdd.manual = !quotaAdd.manual;
+        renderQuotaBoard();
+        return;
+      }
+      if (event.target.closest("[data-qb-addtoken]")) { addQuotaToken(); return; }
+      const retry = event.target.closest("[data-qb-addretry]");
+      if (retry) { startQuotaAdd(retry.getAttribute("data-qb-addretry")); return; }
+      const del = event.target.closest("[data-qb-del]");
+      if (del) {
+        const groupNode = del.closest("[data-agent]");
+        removeQuotaAccount(groupNode ? groupNode.getAttribute("data-agent") : "", del.getAttribute("data-qb-del"));
+        return;
+      }
       const hit = event.target.closest("[data-qb-fetch]");
       if (!hit) return;
       const group = hit.closest("[data-agent]");
       const agent = group ? group.getAttribute("data-agent") : "";
       if (agent) fetchQuotaFor(agent, hit.getAttribute("data-qb-fetch"));
+    });
+    // 手动令牌输入：重渲染会重建 DOM，先把内容记在状态里
+    board.addEventListener("input", event => {
+      const input = event.target.closest(".qb-token");
+      if (input) quotaAdd.token = input.value;
     });
     const refresh = $("qb-refresh");
     if (refresh) refresh.addEventListener("click", () => { refreshQuotaBoard(); });

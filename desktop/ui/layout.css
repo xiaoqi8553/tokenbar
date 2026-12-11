@@ -300,26 +300,98 @@
   }
   .qb-query:hover { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 40%, var(--line)); }
 
-  .qb-models {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 2px 7px;
-    font-size: 10.5px;
+  .qb-empty { font-size: 11px; color: var(--text-3); padding: 2px 2px 3px; }
+
+  /* ---- 添加账号（V5.2） ---- */
+  .qb-group-foot { margin-top: 1px; }
+  .qb-add {
+    width: 100%;
+    height: 23px;
+    border: 1px dashed var(--line);
+    border-radius: 7px;
+    background: transparent;
     color: var(--text-3);
+    font: 540 10.5px/1 "Segoe UI", "Microsoft YaHei UI", sans-serif;
+    cursor: pointer;
   }
-  .qb-models-tag { flex: none; opacity: .8; }
-  .qb-model { display: inline-flex; align-items: baseline; gap: 3px; min-width: 0; max-width: 100%; }
-  .qb-model + .qb-model::before { content: "·"; margin-right: 2px; opacity: .55; }
-  .qb-model b {
-    max-width: 104px;
-    font-weight: 560;
-    color: var(--text-2);
+  .qb-add:hover { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 40%, var(--line)); }
+
+  .qb-addpanel {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding: 7px 8px;
+    border: 1px solid color-mix(in srgb, var(--accent) 22%, var(--line));
+    border-radius: 9px;
+    background: color-mix(in srgb, var(--accent) 5%, transparent);
+  }
+  .qb-addhead { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--text-2); }
+  .qb-addhead b { flex: 1; min-width: 0; font-weight: 600; }
+  .qb-addstatus { font-size: 10.5px; line-height: 1.45; color: var(--text-3); }
+  .qb-addstatus.is-busy { color: var(--accent); }
+  .qb-addstatus.is-ok { color: #10b981; }
+  .qb-addstatus.is-err { color: #ef4444; }
+
+  .qb-code { display: flex; }
+  .qb-code b {
+    flex: 1;
+    min-width: 0;
+    padding: 4px 6px;
+    border-radius: 6px;
+    background: var(--panel);
+    border: 1px solid var(--line-soft);
+    font: 600 12px/1.25 "Cascadia Mono", Consolas, monospace;
+    letter-spacing: .1em;
+    text-align: center;
+    color: var(--text);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .qb-empty { font-size: 11px; color: var(--text-3); padding: 2px 2px 3px; }
+
+  .qb-addrow { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+  .qb-mini {
+    height: 21px;
+    padding: 0 8px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--panel);
+    color: var(--text-2);
+    font: 540 10.5px/1 "Segoe UI", "Microsoft YaHei UI", sans-serif;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .qb-mini:hover { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 40%, var(--line)); }
+  .qb-token {
+    flex: 1;
+    min-width: 0;
+    height: 21px;
+    padding: 0 7px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--panel);
+    color: var(--text);
+    font: 500 10.5px/1 "Cascadia Mono", Consolas, monospace;
+  }
+  .qb-token:focus { outline: none; border-color: color-mix(in srgb, var(--accent) 50%, var(--line)); }
+
+  .qb-del {
+    flex: none;
+    width: 15px;
+    height: 15px;
+    margin-left: auto;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--text-3);
+    font: 600 12px/1 "Segoe UI", sans-serif;
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity .12s ease, color .12s ease;
+  }
+  .qb-acct:hover .qb-del { opacity: .75; }
+  .qb-del:hover { color: #ef4444; opacity: 1; background: color-mix(in srgb, #ef4444 12%, transparent); }
 
   .sidebar-foot {
     margin-top: auto;

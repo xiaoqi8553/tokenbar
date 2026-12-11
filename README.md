@@ -41,7 +41,8 @@ TokenBar tries to achieve the following goals:
 | 功能 | 一句话 |
 | --- | --- |
 | 额度窗口 | Codex（5h / 7 天）与 Antigravity（Gemini、Claude / GPT 两组 5h / 每周）已用、剩余与重置时刻；拿到实时额度时标注「实时」。 |
-| 侧边栏额度面板 | 按「Agent → 账号 → 额度窗口」逐条列出剩余比例、进度条与重置倒计时（`3h 52m` / `5d 12h`），账号下方直接给今日模型用量；多账号同屏，分组可折叠。 |
+| 侧边栏额度面板 | 按「Agent → 账号 → 额度窗口」逐条列出剩余比例、进度条与重置倒计时（`3h 52m` / `5d 12h`）；多账号同屏，分组可折叠。 |
+| 添加账号 | 分组底部「＋ 添加账号」：Codex 走 OAuth 设备码，Gemini 走浏览器 Google 登录（本机回环回调）或手动粘贴 `refresh_token`；自管凭据加密落盘，可随时移除。 |
 | 今日与趋势 | 今日用量、请求数、缓存命中率与 14 天迷你柱图；看板趋势可切 7 / 14 / 30 天与全部，0 token 日保留占位。 |
 | 模型 / 项目分布 | 全量列出，行尾带金额与 tok/s，点行展开新增输入 / 缓存命中 / 输出 / 请求 / 花费 / 速度。 |
 | 活跃时段 | 24 小时 × 用量，或切到 tok/s 看每个整点的输出速度。 |
@@ -79,14 +80,15 @@ npm run desktop:shortcut   # 桌面快捷方式
 
 1. **启动即扫描**：双击 `TokenBar.exe`（或桌面快捷方式），应用自动读 `~/.codex/sessions/**/*.jsonl`、`~/.workbuddy` / `~/.workbuddy-ai`（WorkBuddy 会话在 `~/.workbuddy-ai/projects/**/*.jsonl`）以及 Antigravity（`~/.gemini/antigravity*`、`~/.cc-switch/agy` 等根目录下的 `brain/*/transcript_full.jsonl`）日志，缓存写在 `%APPDATA%/TokenBar/data/`。关窗口不退，图标常驻托盘。
 2. **可选：查实时额度**：顶栏点「实时额度」，选本机检测到的 Codex 账号；要加账号就走「＋ OAuth 授权添加账号」的设备码流程。token 只在主进程内存里过一下。
-3. **可选：科研通签到**：在弹窗或看板添加科研通账号，点「签到」串行签到全部账号；不点就不联网。
+3. **可选：在侧边栏额度面板里加号**：每个分组底部有「＋ 添加账号」。Codex 走设备码（配对码 + 官方验证页）；Gemini 走浏览器 Google 登录（本机 `127.0.0.1` 回环回调，`prompt=consent select_account` 每次都让你挑号），拿不到浏览器时还能手动粘贴 `refresh_token`。自管的 Gemini 凭据用 `safeStorage` 加密存在 `%APPDATA%/TokenBar/data/antigravity-accounts.json`，可随时在卡片上「×」移除。
+4. **可选：科研通签到**：在弹窗或看板添加科研通账号，点「签到」串行签到全部账号；不点就不联网。
 
 需要看原始数据时用开发命令：
 
 ```bash
 npm install
 npm start                  # Electron 开发模式
-npm test                   # 数据层 + UI 断言，133 个测试
+npm test                   # 数据层 + UI 断言，145 个测试
 npm run desktop:smoke      # 启动、托盘、窗口生命周期
 ```
 
@@ -187,7 +189,7 @@ Codex Desktop 的云端线程在 `~/.codex/sqlite/codex.db` 里 `source_kind = '
 
 ## Contributing
 
-欢迎提 issue 和 PR。改动数据口径请附上本机日志的前后对比数字（像 Accounting 里那样），UI 改动请跑 `npm test`（133 个测试）和 `npm run desktop:smoke`。文档截图由 `npm run docs:shots` 生成，改界面后记得更新。
+欢迎提 issue 和 PR。改动数据口径请附上本机日志的前后对比数字（像 Accounting 里那样），UI 改动请跑 `npm test`（145 个测试）和 `npm run desktop:smoke`。文档截图由 `npm run docs:shots` 生成，改界面后记得更新。
 
 ## License
 

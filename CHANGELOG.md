@@ -6,6 +6,40 @@ All notable changes to this project will be documented in this file. Format base
 
 ## [Unreleased]
 
+## [5.2.1] - 2026-12-11
+
+### Fixed
+
+- **大幅提升刷新速度（毫秒级增量刷新）**：
+  - 修复 `dashboard:refresh`、`dashboard:workbuddy-refresh` 与 `dashboard:antigravity-refresh` 每次点击刷新都传 `full: true` / `force: true` 导致从磁盘全量重扫数百个未变更日志与 SQLite 库的问题，改为按 `size / mtimeMs` 增量跳过未变化文件；同时将实时额度网络请求改为后台非阻塞推送，不再卡住刷新按钮。
+  - 将侧边栏额度面板 `refreshQuotaBoard()` / `warmQuotaBoard()` 的账号查询由逐个串行改为 4 并发池请求，避免多账号刷新耗时叠加。
+
+### Changed
+
+- **侧边栏额度面板去掉「今日模型用量」行**：每个 Agent 分组底部原来还会列 `今日 · 模型 token`，与右侧顶部总量卡、用量趋势重复，且挤占账号卡高度；现只保留额度窗口与添加账号按钮。
+
+## [5.2.0] - 2026-12-06
+
+**V5.2 额度面板「添加账号」**：Codex 与 Gemini 都能在侧边栏里自己加号，不用再去改 CC Switch 或翻钥匙串。
+
+### Added
+
+- **分组底部「＋ 添加账号」**：每个 Agent 分组下面一个按钮，点了面板原地切成添加流程，加完自动回到账号列表。
+- **GPT / Codex 添加**：复用已有的 OAuth 设备码授权——点开就有一次性配对码，自动打开官方验证页，浏览器里确认后新账号落到 `~/.codex/XQ_acc/<邮箱>/auth.json`，不动当前正在用的登录。
+- **Gemini / Antigravity 添加（浏览器 OAuth）**：主进程在 `127.0.0.1` 上起一个临时回环端口，把 Google 登录页交给系统浏览器；`prompt=consent select_account` 保证每次都能挑另一个号。回调拿到 code 后换 refresh_token，5 分钟没完成自动关端口。
+- **手动粘贴 refresh_token 兜底**：拿不到浏览器回调（公司代理、无 GUI）时可用，先真刷一次令牌验有效性再落盘。
+- **自管账号表**：`userData/data/antigravity-accounts.json`，refresh_token / id_token 经 `safeStorage`（不可用时降级本机派生 AES-256-GCM）加密后存储，文件里没有明文令牌；`list()` 只回脱敏邮箱。
+- **移除按钮**：只有自己加的号在卡片右侧给「×」（hover 出现），移除不影响 Antigravity 里的登录；钥匙串 / CC Switch 来的只读账号不给按钮。
+- **refresh_token 轮换回写**：Google 在续期时换新 refresh_token 时，额度模块把新令牌回写自管账号表，避免下次启动拿着作废的旧令牌。
+
+### Changed
+
+- **`antigravity-quota-store.discover()` 增加第三个账号来源**：自管账号排在最前（`source: "tokenbar"`），与钥匙串、`~/.cc-switch/agy_accounts.json` 按 refresh_token / sub 去重；被钥匙串认出的自管账号仍保留 `tokenbar` 标记。
+
+### Fixed
+
+- **添加面板在矮窗口里被裁掉**：面板改为整块接管额度区（而不是挤在账号列表下面），600px 窗高下也能完整显示配对码与按钮。
+
 ## [5.1.0] - 2026-12-05
 
 **V5.1 侧边栏账号额度面板**：把原来两条「总量微缩条」换成可展开的账号面板，一眼看清每个账号每个额度窗口还剩多少、多久重置。

@@ -40,10 +40,22 @@ async function initStore(ctx, paths, baseline) {
   ctx.codexAuthStore = ctx.createCodexAuthStore({ hiddenFile: paths.codexHiddenAccounts });
   ctx.refreshLiveQuota(ctx, true).catch(() => {});
 
+  // Antigravity 多账号：用户在额度面板里「添加账号」加进来的 Gemini 号，
+  // 凭据用 safeStorage 加密后存在 userData/data/antigravity-accounts.json
+  ctx.agyAccountsStore = ctx.createAntigravityAccountsStore({
+    file: paths.antigravityAccounts,
+    cipher: ctx.makeCipher(ctx),
+    openExternal: url => ctx.shell.openExternal(url)
+  });
+
   ctx.agyQuotaStore = ctx.createAntigravityQuotaStore({
     cacheFile: paths.antigravityQuotaCache,
     ccSwitchAccountsFile: paths.ccSwitchAgyAccounts,
-    appVersion: ctx.app.getVersion()
+    appVersion: ctx.app.getVersion(),
+    // 自管账号作为第三个来源并进 discover()，与钥匙串 / CC Switch 的账号一起去重
+    extraAccounts: () => ctx.agyAccountsStore.credentials(),
+    // 续期时 refresh_token 若被 Google 轮换，回写到自管账号表
+    onTokenRefreshed: (accountId, credential) => ctx.agyAccountsStore.updateCredential(accountId, credential)
   });
   ctx.refreshAntigravityQuota(ctx, true).catch(() => {});
 

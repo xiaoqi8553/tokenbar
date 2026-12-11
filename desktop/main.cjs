@@ -21,6 +21,7 @@ const { buildBaseline, baselineIsFresh, loadBaseline, saveBaseline } = require("
 const { createAbleSciStore } = require("./data/ablesci-store.cjs");
 const { createCodexAuthStore } = require("./data/codex-auth-store.cjs");
 const { createAntigravityQuotaStore } = require("./data/antigravity-quota-store.cjs");
+const { createAntigravityAccountsStore } = require("./data/antigravity-accounts-store.cjs");
 
 const C = require("./core/constants.cjs");
 const { logger: baseLogger, createLogger } = require("./core/logger.cjs");
@@ -50,7 +51,7 @@ const ctx = {
   loadTable: p => loadTable(p),
   ensureTableFile,
   buildBaseline, baselineIsFresh, loadBaseline, saveBaseline,
-  createAbleSciStore, createCodexAuthStore, createAntigravityQuotaStore,
+  createAbleSciStore, createCodexAuthStore, createAntigravityQuotaStore, createAntigravityAccountsStore,
   PRODUCT_NAME, APP_ROOT, SMOKE,
   DESKTOP_DIR: path.join(APP_ROOT, "desktop"),
 
@@ -74,6 +75,8 @@ const ctx = {
   ablesciStore: null,
   codexAuthStore: null,
   agyQuotaStore: null,
+  /** 自管 Gemini 多账号表（额度面板里「添加账号」写入） */
+  agyAccountsStore: null,
   /** 启动诊断日志的落盘位置，start() 阶段才确定 */
   logFile: null,
   logger: baseLogger
@@ -232,6 +235,8 @@ if (!gotLock) {
     if (ctx.statusTimer) clearInterval(ctx.statusTimer);
     if (ctx.smokeExitTimer) clearTimeout(ctx.smokeExitTimer);
     if (ctx.store) ctx.store.saveCache();
+    // 关掉可能还挂着的 OAuth 回环端口
+    if (ctx.agyAccountsStore) { try { ctx.agyAccountsStore.close(); } catch { /* 已关闭 */ } }
   });
   app.whenReady().then(() => start(ctx)).catch(error => {
     ctx.log(ctx, `fatal: ${error.stack || error.message}`);
