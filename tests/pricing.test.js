@@ -131,4 +131,9 @@ test("gpt-6.3-astra 与 gpt-6.3-astra-fast 命中官方定价而非兜底价", (
   assert.equal(fast.match, "gpt-6.3-astra-fast");
   assert.equal(fast.input, 16);
   assert.equal(fast.output, 80);
+  assert.equal(pricing.priceEntry("gpt-6.2-sol", table).output, 10);
+  assert.equal(pricing.priceEntry("gpt-6.2-astra", table).output, 40);
+  assert.equal(pricing.priceEntry("gpt-reserve", table).match, "gpt-reserve");
+  assert.equal(pricing.priceEntry("codex-auto-review", table).match, "codex-auto-review");
+  assert.equal(pricing.priceEntry("claude-opus-5-5-medium", table).output, 20);
 });

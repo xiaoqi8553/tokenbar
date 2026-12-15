@@ -26,6 +26,16 @@ const DEFAULT_USD_CNY = 7.2;
 const DEFAULT_ENTRIES = [
   // ---------------- OpenAI（USD） ----------------
   {
+    match: "gpt-6.2-sol",
+    label: "GPT-6.2 Sol",
+    vendor: "OpenAI",
+    currency: "USD",
+    input: 2,
+    cached: 0.1,
+    output: 10,
+    cacheWrite: 2.5
+  },
+  {
     match: "gpt-6.1-sol",
     label: "GPT-6.1 Sol",
     vendor: "OpenAI",
@@ -82,6 +92,16 @@ const DEFAULT_ENTRIES = [
     cacheWrite: 10
   },
   {
+    match: "gpt-6.2-astra",
+    label: "GPT-6.2 Astra",
+    vendor: "OpenAI",
+    currency: "USD",
+    input: 8,
+    cached: 0.4,
+    output: 40,
+    cacheWrite: 10
+  },
+  {
     match: "gpt-6-astra",
     label: "GPT-6 Astra",
     vendor: "OpenAI",
@@ -89,6 +109,26 @@ const DEFAULT_ENTRIES = [
     input: 10,
     cached: 1,
     output: 50
+  },
+  {
+    match: "gpt-reserve",
+    label: "GPT Reserve",
+    vendor: "OpenAI",
+    currency: "USD",
+    input: 2,
+    cached: 0.1,
+    output: 10,
+    note: "Codex 预留模型别名，按 Sol 档位估算"
+  },
+  {
+    match: "codex-auto-review",
+    label: "Codex Auto Review",
+    vendor: "OpenAI",
+    currency: "USD",
+    input: 2,
+    cached: 0.1,
+    output: 10,
+    note: "Codex 自动评审模型，按 Sol 档位估算"
   },
   {
     match: "gpt-5.6-sol",
@@ -440,6 +480,16 @@ const DEFAULT_ENTRIES = [
     cached: 0.2,
     output: 10,
     cacheWrite: 2.5
+  },
+  {
+    match: "claude-opus-5-5",
+    label: "Claude Opus 5.5",
+    vendor: "Anthropic",
+    currency: "USD",
+    input: 4,
+    cached: 0.2,
+    output: 20,
+    cacheWrite: 5
   },
   {
     match: "claude-opus-4-7",

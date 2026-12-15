@@ -6,6 +6,16 @@ All notable changes to this project will be documented in this file. Format base
 
 ## [Unreleased]
 
+## [5.2.3] - 2026-12-15
+
+### Fixed
+
+- **补齐剩余 5 个未识别模型定价**：
+  - `gpt-6.2-sol`（`$2.00` 输入 / `$0.10` 缓存命中 / `$10.00` 输出 / `$2.50` 缓存写入）
+  - `gpt-6.2-astra`（`$8.00` 输入 / `$0.40` 缓存命中 / `$40.00` 输出 / `$10.00` 缓存写入）
+  - `claude-opus-5-5`（含 `-medium` 等档位后缀，`$4.00` 输入 / `$0.20` 缓存命中 / `$20.00` 输出 / `$5.00` 缓存写入）
+  - `gpt-reserve` 与 `codex-auto-review`（按 `$2.00 / $0.10 / $10.00` Sol 档位估算）
+
 ## [5.2.2] - 2026-12-15
 
 ### Fixed

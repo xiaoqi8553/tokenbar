@@ -91,6 +91,22 @@
       },
       "entries": [
         {
+          "match": "gpt-6.2-sol",
+          "label": "GPT-6.2 Sol",
+          "vendor": "OpenAI",
+          "currency": "USD",
+          "input": 2,
+          "cached": 0.1,
+          "output": 10,
+          "cny": {
+            "input": 14.4,
+            "cached": 0.7200000000000001,
+            "output": 72,
+            "cacheWrite": 18
+          },
+          "note": ""
+        },
+        {
           "match": "gpt-6.1-sol",
           "label": "GPT-6.1 Sol",
           "vendor": "OpenAI",
@@ -183,6 +199,22 @@
           "note": ""
         },
         {
+          "match": "gpt-6.2-astra",
+          "label": "GPT-6.2 Astra",
+          "vendor": "OpenAI",
+          "currency": "USD",
+          "input": 8,
+          "cached": 0.4,
+          "output": 40,
+          "cny": {
+            "input": 57.6,
+            "cached": 2.8800000000000003,
+            "output": 288,
+            "cacheWrite": 72
+          },
+          "note": ""
+        },
+        {
           "match": "gpt-6-astra",
           "label": "GPT-6 Astra",
           "vendor": "OpenAI",
@@ -196,6 +228,36 @@
             "output": 360
           },
           "note": ""
+        },
+        {
+          "match": "gpt-reserve",
+          "label": "GPT Reserve",
+          "vendor": "OpenAI",
+          "currency": "USD",
+          "input": 2,
+          "cached": 0.1,
+          "output": 10,
+          "cny": {
+            "input": 14.4,
+            "cached": 0.7200000000000001,
+            "output": 72
+          },
+          "note": "Codex 预留模型别名，按 Sol 档位估算"
+        },
+        {
+          "match": "codex-auto-review",
+          "label": "Codex Auto Review",
+          "vendor": "OpenAI",
+          "currency": "USD",
+          "input": 2,
+          "cached": 0.1,
+          "output": 10,
+          "cny": {
+            "input": 14.4,
+            "cached": 0.7200000000000001,
+            "output": 72
+          },
+          "note": "Codex 自动评审模型，按 Sol 档位估算"
         },
         {
           "match": "gpt-5.6-sol",
@@ -750,6 +812,22 @@
             "cached": 1.4400000000000002,
             "output": 72,
             "cacheWrite": 18
+          },
+          "note": ""
+        },
+        {
+          "match": "claude-opus-5-5",
+          "label": "Claude Opus 5.5",
+          "vendor": "Anthropic",
+          "currency": "USD",
+          "input": 4,
+          "cached": 0.2,
+          "output": 20,
+          "cny": {
+            "input": 28.8,
+            "cached": 1.4400000000000002,
+            "output": 144,
+            "cacheWrite": 36
           },
           "note": ""
         },
