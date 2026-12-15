@@ -6,6 +6,12 @@ All notable changes to this project will be documented in this file. Format base
 
 ## [Unreleased]
 
+## [5.2.2] - 2026-12-15
+
+### Fixed
+
+- **补充 `gpt-6.3-astra` / `gpt-6.3-astra-fast` 官方定价**：此前内置价格表只有 `gpt-6-astra`，导致 `gpt-6.3-astra` 未命中而退回 `未知模型` 兜底价（人民币 4 / 0.4 / 12 元每百万 tokens，折合仅 ~$0.55 / $0.055 / $1.67 美元）；现已补充 OpenAI 官方刊例价（`$8.00` 输入 / `$0.40` 缓存命中 / `$40.00` 输出，Fast 档 `$16 / $0.80 / $80`）。
+
 ## [5.2.1] - 2026-12-11
 
 ### Fixed

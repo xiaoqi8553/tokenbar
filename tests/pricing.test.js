@@ -118,3 +118,17 @@ test("ensureTableFile 生成一次就够，不覆盖用户改过的文件", t =>
   assert.equal(pricing.ensureTableFile(file), false);
   assert.equal(JSON.parse(fs.readFileSync(file, "utf8")).usdCny, 6.5);
 });
+
+test("gpt-6.3-astra 与 gpt-6.3-astra-fast 命中官方定价而非兜底价", () => {
+  const table = pricing.normalizeTable();
+  const std = pricing.priceEntry("gpt-6.3-astra", table);
+  assert.equal(std.match, "gpt-6.3-astra");
+  assert.equal(std.currency, "USD");
+  assert.equal(std.input, 8);
+  assert.equal(std.cached, 0.4);
+  assert.equal(std.output, 40);
+  const fast = pricing.priceEntry("gpt-6.3-astra-fast", table);
+  assert.equal(fast.match, "gpt-6.3-astra-fast");
+  assert.equal(fast.input, 16);
+  assert.equal(fast.output, 80);
+});

@@ -2,7 +2,7 @@
   "version": 3,
   "target": "source",
   "files": {
-    "package.json": "ad308c45a2abc87acf8df08b51a60da649028c52cebc0f14324578d3f76491a6",
+    "package.json": "4564bb6e885147b27f695c67431cafd5fa83427621e7d3397994013de0debe29",
     "desktop/main.cjs": "3bf7c8ae97746bb8ded722ef6e6ae62ce37645e10b99379860b52cc08f2ed03b",
     "desktop/preload.cjs": "6f299218b5b138c1274e7c61bfdd6ef5ae9bc45311cd7e637021fcb5775dcefb",
     "desktop/popover.html": "a09242b959ab53375c0a2cfbb0b48ac05618003d0845e82ab6ed8940b5e6ca72",
@@ -14,7 +14,7 @@
     "desktop/data/codex-store.cjs": "5c89c07c43a7011b6a65bfb4d6daf6df3e5cf618114286539d0af29f0ea88fae",
     "desktop/data/event-dedupe.cjs": "b98b4ca7d8eba35945d756a8663ae64065ac56563fb61cd6bebb5c7a2c643b18",
     "desktop/data/history-baseline.cjs": "70aa6989b4c6ea6113a95f478a4d92c07244c1bb81b95ff230b73bcd975c3ace",
-    "desktop/data/pricing.cjs": "55655a41c7866ce0960dda7c6c6d1c94afe77faf9cd7d984129dcc630d50c347",
+    "desktop/data/pricing.cjs": "c50d68d6969c5828a40116b149c19f8de42b2ec3ee0a88007f7475dffb98052c",
     "desktop/data/workbuddy-store.cjs": "0aead84ad8adc09ad402d120c789ba99409447fcf2cbc17633fbcf5a9131d678",
     "desktop/data/antigravity-native.cjs": "d09a133ee21d9205804a669cebf8c3bd8f55ed532410891d0be639ff7c7bcb38",
     "desktop/data/antigravity-store.cjs": "68b35cc856dea36e9e6941e1603e16efda3d183b9c86518ee6dcd5bc114b82cf",
@@ -37,6 +37,6 @@
     "desktop/data/codex-store/aggregate.cjs": "8dfd70517666c8046e0c03cc0b17ba8f19df245116251bb9b85aef7e92a65cff",
     "desktop/data/codex-store/builder.cjs": "b8e50aa69d30318f4abe31d258bf572db1048de2c111e6a4163f572a3dc59e28",
     "README.md": "85675831295d13d54fc87eebd139d2e8d787ecc86813298eca28e076d037c41e",
-    "CHANGELOG.md": "6ddedf440f36964f3c245a2cb9f83420e8a8556edb932b3aa48db9b125b729be"
+    "CHANGELOG.md": "693902b27a21d46eb8b59137cf2cd9994c7f61a22a00cf60d461b4ba910a3859"
   }
 }

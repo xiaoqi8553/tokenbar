@@ -62,6 +62,26 @@ const DEFAULT_ENTRIES = [
     output: 0.5
   },
   {
+    match: "gpt-6.3-astra-fast",
+    label: "GPT-6.3 Astra Fast",
+    vendor: "OpenAI",
+    currency: "USD",
+    input: 16,
+    cached: 0.8,
+    output: 80,
+    cacheWrite: 20
+  },
+  {
+    match: "gpt-6.3-astra",
+    label: "GPT-6.3 Astra",
+    vendor: "OpenAI",
+    currency: "USD",
+    input: 8,
+    cached: 0.4,
+    output: 40,
+    cacheWrite: 10
+  },
+  {
     match: "gpt-6-astra",
     label: "GPT-6 Astra",
     vendor: "OpenAI",

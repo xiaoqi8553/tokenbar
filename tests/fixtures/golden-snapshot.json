@@ -151,6 +151,38 @@
           "note": ""
         },
         {
+          "match": "gpt-6.3-astra-fast",
+          "label": "GPT-6.3 Astra Fast",
+          "vendor": "OpenAI",
+          "currency": "USD",
+          "input": 16,
+          "cached": 0.8,
+          "output": 80,
+          "cny": {
+            "input": 115.2,
+            "cached": 5.760000000000001,
+            "output": 576,
+            "cacheWrite": 144
+          },
+          "note": ""
+        },
+        {
+          "match": "gpt-6.3-astra",
+          "label": "GPT-6.3 Astra",
+          "vendor": "OpenAI",
+          "currency": "USD",
+          "input": 8,
+          "cached": 0.4,
+          "output": 40,
+          "cny": {
+            "input": 57.6,
+            "cached": 2.8800000000000003,
+            "output": 288,
+            "cacheWrite": 72
+          },
+          "note": ""
+        },
+        {
           "match": "gpt-6-astra",
           "label": "GPT-6 Astra",
           "vendor": "OpenAI",
