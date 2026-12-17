@@ -172,8 +172,7 @@
           '</div>';
       }).join("")
       : '<button type="button" class="qb-query" data-qb-fetch="' + escapeHtml((account && account.id) || "") + '">点击查询实时额度</button>';
-    // 没有缓存额度时整张卡片都可点，比只点小按钮好按
-    const fetchAttr = rows.length ? "" : ' data-qb-fetch="' + escapeHtml((account && account.id) || "") + '"';
+    const fetchAttr = ' data-qb-fetch="' + escapeHtml((account && account.id) || "") + '"';
     return '<div class="qb-acct' + (isActive ? ' is-active' : '') +
       '" data-qb-acct="' + escapeHtml((account && account.id) || "") + '"' + fetchAttr + '>' + head + body + '</div>';
   }
@@ -496,6 +495,11 @@
           planType: entry.planType || group.accounts[index].planType,
           error: entry.error || null
         };
+      }
+      if (typeof api.getStatus === "function") {
+        api.getStatus().then(status => {
+          if (status) { state.status = status; if (typeof renderStats === "function") renderStats(); }
+        }).catch(() => {});
       }
     } catch (error) {
       const group = quotaBoard[agent];

@@ -6,6 +6,14 @@ All notable changes to this project will be documented in this file. Format base
 
 ## [Unreleased]
 
+## [5.2.4] - 2026-12-17
+
+### Fixed
+
+- **修复切换 Antigravity 账号后顶部额度卡仍显示已用完旧账号的问题**：
+  - 当系统钥匙串未命中凭据时，`antigravity-quota-store` 原先未读取 Antigravity 本地的 `app_storage.json`（`agy.onboarding.lastLoginUsername`），导致 `activeId` 总是退回账号列表第一个（已用完的旧账号）。现已支持自动匹配当前登录邮箱，若仍无显式激活标记则优先展示仍有剩余额度的账号。
+  - 侧边栏所有账号卡片均支持点击刷新并同步到顶部额度卡。
+
 ## [5.2.3] - 2026-12-15
 
 ### Fixed

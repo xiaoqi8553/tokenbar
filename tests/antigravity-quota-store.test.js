@@ -283,3 +283,37 @@ test("createAntigravityQuotaStore 在无 id_token 时通过 userinfo 补全脱�
     fs.rmSync(tmp, { recursive: true, force: true });
   }
 });
+
+test("createAntigravityQuotaStore 无钥匙串凭据时按 app_storage.json 的 lastLoginUsername 识别当前账号", () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "tokenbar-agy-hint-"));
+  const appStorageFile = path.join(tmp, "app_storage.json");
+  fs.writeFileSync(appStorageFile, JSON.stringify({
+    "agy.onboarding.lastLoginUsername": "second@example.com"
+  }), "utf8");
+  try {
+    const store = createAntigravityQuotaStore({
+      cacheFile: path.join(tmp, "cache.json"),
+      ccSwitchAccountsFile: path.join(tmp, "none.json"),
+      appStorageFile,
+      disableKeychain: true,
+      extraAccounts: [
+        {
+          id: "agy:1",
+          email: "first@example.com",
+          credential: { token: { refresh_token: "rt-1", access_token: "a1", expiry: "2099-01-01T00:00:00Z" } }
+        },
+        {
+          id: "agy:2",
+          email: "second@example.com",
+          credential: { token: { refresh_token: "rt-2", access_token: "a2", expiry: "2099-01-01T00:00:00Z" } }
+        }
+      ]
+    });
+    const listed = store.list();
+    assert.equal(listed.activeId, "agy:2");
+    assert.equal(listed.accounts.find(a => a.id === "agy:2").isActive, true);
+    assert.equal(listed.accounts.find(a => a.id === "agy:1").isActive, false);
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});

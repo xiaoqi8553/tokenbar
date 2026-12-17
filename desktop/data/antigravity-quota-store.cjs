@@ -584,7 +584,26 @@ function createAntigravityQuotaStore(options = {}) {
       }
     }
 
+    // 钥匙串未命中时，用 Antigravity 本地的 app_storage.json（lastLoginUsername）识别当前登录账号
+    if (!accounts.some(a => a.isActive)) {
+      const hint = emailHintFromAppStorage(fs, appStorageFile);
+      if (hint) {
+        const matched = accounts.find(a => a.email && a.email.toLowerCase() === hint.toLowerCase());
+        if (matched) matched.isActive = true;
+      }
+    }
+
     return accounts;
+  }
+
+  function pickActiveAccount(accounts) {
+    const active = accounts.find(a => a.isActive);
+    if (active) return active;
+    const withRemaining = accounts.find(a => {
+      const entry = quotaCache.get(a.id);
+      return entry && entry.quota && !entry.quota.limitReached;
+    });
+    return withRemaining || accounts[0] || null;
   }
 
   async function refreshOAuthToken(account) {
@@ -738,9 +757,10 @@ function createAntigravityQuotaStore(options = {}) {
 
   function list() {
     const accounts = discover(false);
+    const active = pickActiveAccount(accounts);
     return {
       accounts: accounts.map(acct => publicEntry(acct, quotaCache.get(acct.id) || null)),
-      activeId: (accounts.find(a => a.isActive) || accounts[0] || {}).id || null
+      activeId: (active && active.id) || null
     };
   }
 
@@ -807,7 +827,7 @@ function createAntigravityQuotaStore(options = {}) {
 
   async function activeQuota(opts = {}) {
     const accounts = discover(Boolean(opts.force));
-    const active = accounts.find(a => a.isActive) || accounts[0];
+    const active = pickActiveAccount(accounts);
     if (!active) return null;
     const cached = quotaCache.get(active.id);
     if (!opts.force && cached && cached.quota && cached.fetchedAt) {
@@ -826,7 +846,7 @@ function createAntigravityQuotaStore(options = {}) {
 
   function bestCachedQuota() {
     const accounts = discover(false);
-    const active = accounts.find(a => a.isActive) || accounts[0];
+    const active = pickActiveAccount(accounts);
     if (active) {
       const entry = quotaCache.get(active.id);
       if (entry && entry.quota) return { ...entry.quota, source: "api", fetchedAt: entry.fetchedAt };
