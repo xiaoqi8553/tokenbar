@@ -24,8 +24,9 @@ const fsp = require("node:fs/promises");
 const path = require("node:path");
 const { normalizeTable, costOfModels, describeTable } = require("./pricing.cjs");
 
+// 4：detail 新增 creditDays（按天积分），用于「今日积分」口径
 // 3：detail 新增 throughput（速度数据），function_call/result 时间戳配对
-const CACHE_VERSION = 3;
+const CACHE_VERSION = 4;
 const SCAN_CHUNK_BYTES = 4 * 1024 * 1024;
 
 function pad2(value) {
@@ -214,6 +215,8 @@ class WorkBuddyStore {
       lastAt: null,
       tokens: zeroBucket(),
       credits: 0,
+      /** 按天累计的积分：{ 'YYYY-MM-DD': 当日消耗积分 } */
+      creditDays: {},
       models: {},
       modelDays: {},
       days: {},
@@ -293,7 +296,8 @@ class WorkBuddyStore {
         if (!detail.sessionId && record.sessionId) detail.sessionId = record.sessionId;
 
         addBucket(detail.tokens, bucket);
-        detail.credits += Number(provider.rawUsage && provider.rawUsage.credit) || Number(provider.credit) || 0;
+        const credit = Number(provider.rawUsage && provider.rawUsage.credit) || Number(provider.credit) || 0;
+        detail.credits += credit;
 
         const model = provider.model || provider.requestModelId || "unknown";
         if (!detail.models[model]) detail.models[model] = zeroBucket();
@@ -303,6 +307,7 @@ class WorkBuddyStore {
           const day = dayKeyOf(date);
           if (!detail.days[day]) detail.days[day] = zeroBucket();
           addBucket(detail.days[day], bucket);
+          if (credit) detail.creditDays[day] = (detail.creditDays[day] || 0) + credit;
           if (!detail.modelDays[day]) detail.modelDays[day] = {};
           if (!detail.modelDays[day][model]) detail.modelDays[day][model] = zeroBucket();
           addBucket(detail.modelDays[day][model], bucket);
@@ -426,6 +431,9 @@ class WorkBuddyStore {
     const seenKeys = new Set();
     const priceTable = this.pricing;
     let credits = 0;
+    /** 按天汇总的积分（跨文件去重后），今日积分从这里取 */
+    const creditsByDay = {};
+    const todayKey = dayKeyOf(new Date());
     /** 输出速度汇总：跟 Codex 结构完全一致（含按项目拆分的 projectDays） */
     const speed = { turns: 0, outputTokens: 0, durationMs: 0, days: {}, models: {}, hours: {}, dayHours: {}, modelDays: {}, projectDays: {}, projects: {} };
 
@@ -468,6 +476,9 @@ class WorkBuddyStore {
         addBucket(session.modelBuckets[model], bucket);
       }
       session.credit += detail.credits || 0;
+      for (const [day, value] of Object.entries(detail.creditDays || {})) {
+        creditsByDay[day] = (creditsByDay[day] || 0) + (Number(value) || 0);
+      }
       if (detail.firstAt && (!session.firstAt || detail.firstAt < session.firstAt)) session.firstAt = detail.firstAt;
       if (detail.lastAt && (!session.lastAt || detail.lastAt > session.lastAt)) session.lastAt = detail.lastAt;
       for (const model of Object.keys(detail.models)) session.models.add(model);
@@ -588,7 +599,6 @@ class WorkBuddyStore {
       .map(item => ({ ...item, share: merged.totalTokens ? item.totalTokens / merged.totalTokens : 0 }))
       .sort((a, b) => b.totalTokens - a.totalTokens);
 
-    const todayKey = dayKeyOf(new Date());
     const sessionList = [...sessionsById.values()]
       .filter(item => item.records > 0 && item.totalTokens > 0)
       .map(item => {
@@ -674,7 +684,7 @@ class WorkBuddyStore {
       roots: this.rootsInfo,
       baseline: null,
       throughput,
-      credits: { total: credits, today: sessionList.reduce((acc, item) => acc + (item.credit || 0), 0) },
+      credits: { total: credits, today: creditsByDay[todayKey] || 0, byDay: creditsByDay },
       totals: { ...merged, sessions: sessionList.length, cost: modelCost.cny },
       cost: {
         cny: modelCost.cny,

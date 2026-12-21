@@ -352,7 +352,12 @@
     const today = detail.today;
     const cacheRate = totals.inputTokens ? (totals.cachedInputTokens / totals.inputTokens) * 100 : 0;
     const todayRate = today && today.inputTokens ? (today.cachedInputTokens / today.inputTokens) * 100 : 0;
-    const credits = detail.credits || { total: 0 };
+    const credits = detail.credits || { total: 0, today: 0 };
+    /** 积分保留最多 1 位小数：整数不带 .0，小数如 31.78 → 31.8 */
+    const fmtCredit = n => {
+      const v = Math.round((Number(n) || 0) * 10) / 10;
+      return Number.isInteger(v) ? String(v) : v.toFixed(1);
+    };
     const rootHint = (detail.roots || [])
       .filter(item => item.files > 0)
       .map(item => "~/" + String(item.root).split(/[\\/]/).filter(Boolean).pop() + "/projects")
@@ -400,10 +405,10 @@
         icon: "total",
         label: "积分消耗",
         window: "累计",
-        num: credits.total ? credits.total.toFixed(0) : "—",
+        num: credits.total ? fmtCredit(credits.total) : "—",
         unit: "积分",
         hideMeter: true,
-        foot: "今日 <b>" + (credits.today ? credits.today.toFixed(0) : "0") + "</b> 积分",
+        foot: "今日 <b>" + fmtCredit(credits.today || 0) + "</b> 积分",
         hints: []
       },
       {

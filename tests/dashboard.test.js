@@ -99,6 +99,41 @@ test("2.0 WorkBuddy 同时读国际版与国内版，并按会话去重", async 
   fs.rmSync(home, { recursive: true, force: true });
 });
 
+test("2.1 WorkBuddy 今日积分按天统计，不把历史累计算进今日", async () => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), "tokenbar-credits-"));
+  const root = path.join(home, "wb");
+  const dir = path.join(root, "projects", "ws");
+  fs.mkdirSync(dir, { recursive: true });
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12, 0, 0);
+  const yesterday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1, 12, 0, 0);
+  const dayKey = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  const line = (id, ts, credit) => ({
+    timestamp: ts.getTime(),
+    providerData: {
+      traceId: id,
+      stepSeq: 1,
+      model: "deepseek-v4.1-flash",
+      usage: { inputTokens: 100, outputTokens: 10, totalTokens: 110 },
+      rawUsage: { credit }
+    }
+  });
+  fs.writeFileSync(path.join(dir, "s.jsonl"), [
+    line("t-y", yesterday, 20),
+    line("t-1", today, 1.25),
+    line("t-2", today, 0.75)
+  ].map(item => JSON.stringify(item)).join("\n") + "\n");
+
+  const store = new WorkBuddyStore({ roots: [root] });
+  const snap = await store.build();
+  assert.equal(snap.credits.total, 22, "累计积分应为 20 + 1.25 + 0.75");
+  assert.equal(snap.credits.today, 2, "今日积分只算今天的 1.25 + 0.75");
+  assert.equal(snap.credits.byDay[dayKey(yesterday)], 20);
+  assert.equal(snap.credits.byDay[dayKey(today)], 2);
+
+  fs.rmSync(home, { recursive: true, force: true });
+});
+
 test("2.1 WorkBuddy 用 call/result 时间戳配对算速度，结构跟 Codex 对齐", async () => {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), "tokenbar-speed-"));
   const root = path.join(home, "wb");
