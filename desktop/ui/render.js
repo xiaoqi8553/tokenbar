@@ -566,11 +566,12 @@
     const addInto = (dest, src) => {
       dest.inputTokens = (dest.inputTokens || 0) + (src.inputTokens || 0);
       dest.cachedInputTokens = (dest.cachedInputTokens || 0) + (src.cachedInputTokens || 0);
+      dest.cacheWriteTokens = (dest.cacheWriteTokens || 0) + (src.cacheWriteTokens || 0);
       dest.outputTokens = (dest.outputTokens || 0) + (src.outputTokens || 0);
       dest.totalTokens = (dest.totalTokens || 0) + (src.totalTokens || 0);
       dest.records = (dest.records || 0) + (src.records || 0);
     };
-    const blankBucket = () => ({ inputTokens: 0, cachedInputTokens: 0, outputTokens: 0, totalTokens: 0, records: 0 });
+    const blankBucket = () => ({ inputTokens: 0, cachedInputTokens: 0, cacheWriteTokens: 0, outputTokens: 0, totalTokens: 0, records: 0 });
     const mergeSpeed = (dest, cell) => {
       dest.turns = (dest.turns || 0) + (cell.turns || 0);
       dest.outputTokens = (dest.outputTokens || 0) + (cell.outputTokens || 0);

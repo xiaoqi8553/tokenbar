@@ -6,6 +6,11 @@ All notable changes to this project will be documented in this file. Format base
 
 ## [Unreleased]
 
+### Fixed
+
+- 模型、项目及总览的等价费用保留缓存写入成本，避免模型总计低于已完整归属的项目费用。
+- 补齐 Gemini Helium 的 Google Gemini API Standard 单价，每百万 token 输入 $1.50、缓存命中 $0.075、输出 $7.50。
+
 ## [5.2.5] - 2026-12-21
 
 ### Changed

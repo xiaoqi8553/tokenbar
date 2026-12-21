@@ -344,6 +344,16 @@ const DEFAULT_ENTRIES = [
     output: 10
   },
   {
+    match: "gemini-helium",
+    label: "Gemini Helium",
+    vendor: "Google",
+    currency: "USD",
+    input: 1.5,
+    cached: 0.075,
+    output: 7.5,
+    note: "Google Gemini API Standard：仅隐式缓存"
+  },
+  {
     match: "gemini-4-hydrogen",
     label: "Gemini 4 Hydrogen",
     vendor: "Google",
