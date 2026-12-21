@@ -6,6 +6,12 @@ All notable changes to this project will be documented in this file. Format base
 
 ## [Unreleased]
 
+## [5.2.5] - 2026-12-21
+
+### Changed
+
+- **「模型分布」展开改为展示各项目用量占比**：与「项目分布」对称——移除晦涩的「新增输入 / 缓存命中 / 输出」一行，改为简洁汇总（请求 / 花费 / 速度）加上该模型在各项目中的占比条、Token 数与花费。
+
 ## [5.2.4] - 2026-12-17
 
 ### Fixed

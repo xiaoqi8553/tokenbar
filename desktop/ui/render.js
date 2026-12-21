@@ -1262,9 +1262,36 @@
     return parts.join(' · ');
   }
 
-  /** 项目分布展开：四档明细 + 该项目使用的模型及占比 */
+  function breakdownSummary(item) {
+    const parts = [
+      '请求 <b>' + fmtCount(item.records || 0) + '</b>',
+      '花费 <b>' + fmtMoney(item.cost || 0) + '</b>'
+    ];
+    if (item.tps) parts.push('速度 <b>' + item.tps.toFixed(1) + ' tok/s</b>（' + fmtCount(item.turns || 0) + ' 轮）');
+    return parts.join(' · ');
+  }
+
+  /** 模型分布展开：简洁汇总 + 该模型在各项目中的用量占比 */
+  function modelDetail(item) {
+    const summary = breakdownSummary(item);
+    const projects = item.projects || [];
+    if (!projects.length) return summary;
+    const rows = projects.map(p => {
+      const pct = Math.max(0, Math.min(100, (p.share || 0) * 100));
+      return [
+        '<div class="proj-model-row">',
+        '  <span class="proj-model-name">' + escapeHtml(p.project) + '</span>',
+        '  <span class="proj-model-bar"><i style="width:' + Math.max(2, pct).toFixed(1) + '%"></i></span>',
+        '  <span class="proj-model-stat"><b>' + fmtPercent(pct, 1) + '</b> · ' + fmtTokens(p.totalTokens) + ' · ' + fmtMoney(p.cost || 0) + '</span>',
+        '</div>'
+      ].join("");
+    }).join("");
+    return summary + '<div class="proj-models">' + rows + '</div>';
+  }
+
+  /** 项目分布展开：简洁汇总 + 该项目使用的模型及占比 */
   function projectDetail(item) {
-    const summary = distDetail(item);
+    const summary = breakdownSummary(item);
     const models = item.models || [];
     if (!models.length) return summary;
     const rows = models.map(m => {
@@ -1354,7 +1381,7 @@
       nameKey: "model",
       empty: "此区间没有模型数据",
       openName: state.openBars.models,
-      detail: distDetail,
+      detail: modelDetail,
       decorate: item => ({ extraHtml: distExtra(item), label: distLabel(item) })
     });
     const totalCost = models.reduce((acc, item) => acc + (item.cost || 0), 0);

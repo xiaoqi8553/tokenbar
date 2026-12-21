@@ -294,6 +294,7 @@ test("3.3 顶栏固定对称、支持总览选项卡与项目模型占比明细"
   assert.match(dashboard, /data-source="overview"/);
   assert.match(dashboard, /function buildOverviewDetail/);
   assert.match(dashboard, /function overviewCards/);
+  assert.match(dashboard, /function modelDetail/);
   assert.match(dashboard, /function projectDetail/);
   assert.match(dashboard, /class="proj-models"/);
   assert.match(dashboard, /\.brand\s*\{[\s\S]*?width:\s*224px;/);

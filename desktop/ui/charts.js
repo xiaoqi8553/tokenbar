@@ -88,7 +88,8 @@
           inputTokens: 0,
           cachedInputTokens: 0,
           outputTokens: 0,
-          records: 0
+          records: 0,
+          projectMap: new Map()
         };
         current.totalTokens += bucket.totalTokens || 0;
         current.inputTokens += bucket.inputTokens || 0;
@@ -97,6 +98,22 @@
         current.records += bucket.records || 0;
         totals.set(model, current);
         grand += bucket.totalTokens || 0;
+      }
+      // 反向按模型汇总该项目分布，供「模型分布」展开查看各项目占比
+      const pmByProject = (detail.projectModelDays || {})[day] || {};
+      for (const [project, modelsInProj] of Object.entries(pmByProject)) {
+        for (const [model, mb] of Object.entries(modelsInProj)) {
+          const current = totals.get(model);
+          if (!current) continue;
+          let pCell = current.projectMap.get(project);
+          if (!pCell) {
+            pCell = { project, totalTokens: 0, records: 0, cost: 0 };
+            current.projectMap.set(project, pCell);
+          }
+          pCell.totalTokens += mb.totalTokens || 0;
+          pCell.records += mb.records || 0;
+          pCell.cost += bucketCost(mb, unitFor(model));
+        }
       }
     }
 
@@ -117,11 +134,16 @@
 
     return [...totals.values()]
       .map(item => {
+        const { projectMap, ...rest } = item;
         const speed = speedAcc.get(item.model);
         const output = speed ? speed.output : 0;
         const duration = speed ? speed.duration : 0;
+        const projects = [...projectMap.values()]
+          .map(p => ({ ...p, share: item.totalTokens ? p.totalTokens / item.totalTokens : 0 }))
+          .sort((a, b) => b.totalTokens - a.totalTokens);
         return {
-          ...item,
+          ...rest,
+          projects,
           share: grand ? item.totalTokens / grand : 0,
           turns: speed ? speed.turns : 0,
           speedOutput: output,
