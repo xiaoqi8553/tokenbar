@@ -87,6 +87,7 @@
           totalTokens: 0,
           inputTokens: 0,
           cachedInputTokens: 0,
+          cacheWriteTokens: 0,
           outputTokens: 0,
           records: 0,
           projectMap: new Map()
@@ -94,6 +95,7 @@
         current.totalTokens += bucket.totalTokens || 0;
         current.inputTokens += bucket.inputTokens || 0;
         current.cachedInputTokens += bucket.cachedInputTokens || 0;
+        current.cacheWriteTokens += bucket.cacheWriteTokens || 0;
         current.outputTokens += bucket.outputTokens || 0;
         current.records += bucket.records || 0;
         totals.set(model, current);

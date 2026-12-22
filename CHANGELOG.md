@@ -6,6 +6,13 @@ All notable changes to this project will be documented in this file. Format base
 
 ## [Unreleased]
 
+### Fixed
+
+- WorkBuddy 今日积分按本地日期累计，积分卡保留最多一位小数（感谢 [@xiaoliu66](https://github.com/xiaoliu66) 的 [PR #2](https://github.com/xiaoqi8553/tokenbar/pull/2)）。
+- WorkBuddy 对跨文件部分重叠的 step 逐条去重，同时修正积分、Token、模型/项目和速度统计；缓存会在前序日志变化时重新核对。
+- 模型、项目及总览的等价费用保留缓存写入成本，避免模型总计低于已完整归属的项目费用。
+- 补齐 Gemini Helium 的 Google Gemini API Standard 单价，每百万 token 输入 $1.50、缓存命中 $0.075、输出 $7.50。
+
 ## [5.2.5] - 2026-12-21
 
 ### Changed

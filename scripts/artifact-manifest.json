@@ -6,7 +6,7 @@
     "desktop/main.cjs": "3bf7c8ae97746bb8ded722ef6e6ae62ce37645e10b99379860b52cc08f2ed03b",
     "desktop/preload.cjs": "6f299218b5b138c1274e7c61bfdd6ef5ae9bc45311cd7e637021fcb5775dcefb",
     "desktop/popover.html": "a09242b959ab53375c0a2cfbb0b48ac05618003d0845e82ab6ed8940b5e6ca72",
-    "desktop/dashboard.html": "285f87b11af2fac50e53151965e1d58fcbaa4702c8a2d14195d2c195f39b8ffc",
+    "desktop/dashboard.html": "ccb9ebd555cb734c08b20761eb09e4314ad6f8420d4f00cea03591a52742261a",
     "desktop/dashboard-preload.cjs": "7e265114d727080624eb64467f1a692023247a2c0ba7e86889cddef5d38cfb63",
     "desktop/icon.png": "96383a786495439e534d2f1e049d2d7ee5ae178ee07698ac29af57b28483e845",
     "desktop/data/ablesci-store.cjs": "e7e233faabece4e69367ed368df6fb2d8088ff1881c721a119a6da48221f79e1",
@@ -14,8 +14,8 @@
     "desktop/data/codex-store.cjs": "5c89c07c43a7011b6a65bfb4d6daf6df3e5cf618114286539d0af29f0ea88fae",
     "desktop/data/event-dedupe.cjs": "b98b4ca7d8eba35945d756a8663ae64065ac56563fb61cd6bebb5c7a2c643b18",
     "desktop/data/history-baseline.cjs": "70aa6989b4c6ea6113a95f478a4d92c07244c1bb81b95ff230b73bcd975c3ace",
-    "desktop/data/pricing.cjs": "883e98a5a5fac69e4981935e150ae865928a474b6f89388f39788d98b9771705",
-    "desktop/data/workbuddy-store.cjs": "0aead84ad8adc09ad402d120c789ba99409447fcf2cbc17633fbcf5a9131d678",
+    "desktop/data/pricing.cjs": "e2bc7aa94501853d1afe20513dcade58f20d155e7ff1461219e9a6af6967574c",
+    "desktop/data/workbuddy-store.cjs": "de20f4c2f3e062d9653d2e915ac7bdf253fb0451ce57f9d0c170e42ce550d1cc",
     "desktop/data/antigravity-native.cjs": "d09a133ee21d9205804a669cebf8c3bd8f55ed532410891d0be639ff7c7bcb38",
     "desktop/data/antigravity-store.cjs": "68b35cc856dea36e9e6941e1603e16efda3d183b9c86518ee6dcd5bc114b82cf",
     "desktop/data/antigravity-quota-store.cjs": "f773042eac38f546e180f2b99d100af8f2ca871cbee2d39946829f7b5aa85850",
@@ -37,6 +37,6 @@
     "desktop/data/codex-store/aggregate.cjs": "8dfd70517666c8046e0c03cc0b17ba8f19df245116251bb9b85aef7e92a65cff",
     "desktop/data/codex-store/builder.cjs": "b8e50aa69d30318f4abe31d258bf572db1048de2c111e6a4163f572a3dc59e28",
     "README.md": "85675831295d13d54fc87eebd139d2e8d787ecc86813298eca28e076d037c41e",
-    "CHANGELOG.md": "7effd0b99fbfca185a81968eb6478ed19985ad09ca3bce81217a662d30170fc5"
+    "CHANGELOG.md": "9356b69ad8345873365c93fb6124a00dc54390e628a8d7dd12f4ac8d5fef1f32"
   }
 }

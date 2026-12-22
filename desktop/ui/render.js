@@ -352,7 +352,12 @@
     const today = detail.today;
     const cacheRate = totals.inputTokens ? (totals.cachedInputTokens / totals.inputTokens) * 100 : 0;
     const todayRate = today && today.inputTokens ? (today.cachedInputTokens / today.inputTokens) * 100 : 0;
-    const credits = detail.credits || { total: 0 };
+    const credits = detail.credits || { total: 0, today: 0 };
+    /** 积分保留最多 1 位小数：整数不带 .0，小数如 31.78 → 31.8 */
+    const fmtCredit = n => {
+      const v = Math.round((Number(n) || 0) * 10) / 10;
+      return Number.isInteger(v) ? String(v) : v.toFixed(1);
+    };
     const rootHint = (detail.roots || [])
       .filter(item => item.files > 0)
       .map(item => "~/" + String(item.root).split(/[\\/]/).filter(Boolean).pop() + "/projects")
@@ -400,10 +405,10 @@
         icon: "total",
         label: "积分消耗",
         window: "累计",
-        num: credits.total ? credits.total.toFixed(0) : "—",
+        num: credits.total ? fmtCredit(credits.total) : "—",
         unit: "积分",
         hideMeter: true,
-        foot: "今日 <b>" + (credits.today ? credits.today.toFixed(0) : "0") + "</b> 积分",
+        foot: "今日 <b>" + fmtCredit(credits.today || 0) + "</b> 积分",
         hints: []
       },
       {
@@ -566,11 +571,12 @@
     const addInto = (dest, src) => {
       dest.inputTokens = (dest.inputTokens || 0) + (src.inputTokens || 0);
       dest.cachedInputTokens = (dest.cachedInputTokens || 0) + (src.cachedInputTokens || 0);
+      dest.cacheWriteTokens = (dest.cacheWriteTokens || 0) + (src.cacheWriteTokens || 0);
       dest.outputTokens = (dest.outputTokens || 0) + (src.outputTokens || 0);
       dest.totalTokens = (dest.totalTokens || 0) + (src.totalTokens || 0);
       dest.records = (dest.records || 0) + (src.records || 0);
     };
-    const blankBucket = () => ({ inputTokens: 0, cachedInputTokens: 0, outputTokens: 0, totalTokens: 0, records: 0 });
+    const blankBucket = () => ({ inputTokens: 0, cachedInputTokens: 0, cacheWriteTokens: 0, outputTokens: 0, totalTokens: 0, records: 0 });
     const mergeSpeed = (dest, cell) => {
       dest.turns = (dest.turns || 0) + (cell.turns || 0);
       dest.outputTokens = (dest.outputTokens || 0) + (cell.outputTokens || 0);

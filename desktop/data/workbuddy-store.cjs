@@ -24,8 +24,10 @@ const fsp = require("node:fs/promises");
 const path = require("node:path");
 const { normalizeTable, costOfModels, describeTable } = require("./pricing.cjs");
 
+// 5：缓存每个文件的全部有效键及前序文件已计入的键，支持跨文件部分重叠去重
+// 4：detail 新增 creditDays（按天积分），用于「今日积分」口径
 // 3：detail 新增 throughput（速度数据），function_call/result 时间戳配对
-const CACHE_VERSION = 3;
+const CACHE_VERSION = 5;
 const SCAN_CHUNK_BYTES = 4 * 1024 * 1024;
 
 function pad2(value) {
@@ -138,7 +140,7 @@ class WorkBuddyStore {
     this.rootsInfo = info;
 
     const out = [...bySession.values()];
-    out.sort((a, b) => a.mtimeMs - b.mtimeMs);
+    out.sort((a, b) => a.mtimeMs - b.mtimeMs || a.path.localeCompare(b.path));
     return out;
   }
 
@@ -204,7 +206,7 @@ class WorkBuddyStore {
     }
   }
 
-  createFileBuilder(filePath) {
+  createFileBuilder(filePath, priorKeys = new Set()) {
     const detail = {
       file: filePath,
       sessionId: path.basename(filePath, ".jsonl"),
@@ -214,12 +216,16 @@ class WorkBuddyStore {
       lastAt: null,
       tokens: zeroBucket(),
       credits: 0,
+      /** 按天累计的积分：{ 'YYYY-MM-DD': 当日消耗积分 } */
+      creditDays: {},
       models: {},
       modelDays: {},
       days: {},
       hours: {},
       /** 去重键：traceId|stepSeq，同一个 step 在日志里可能写多行 */
       keys: [],
+      /** 前序文件已经计入的有效键：缓存中保留用于检测去重上下文变化 */
+      excludedKeys: [],
       /** 速度：function_call 的 id → {timestamp, outputTokens, model, day, hour} */
       speedCalls: new Map(),
       /** function_call_result 的 parentId → timestamp */
@@ -260,7 +266,7 @@ class WorkBuddyStore {
 
         const key = provider.traceId || provider.conversationRequestId
           ? `${provider.traceId || provider.conversationRequestId}|${provider.stepSeq || 0}`
-          : `ts:${record.timestamp || 0}:${provider.stepSeq || 0}:${detail.keys.length}`;
+          : `ts:${filePath}:${record.timestamp || 0}:${provider.stepSeq || 0}:${detail.keys.length}`;
         if (seen.has(key)) continue;
         seen.add(key);
 
@@ -272,6 +278,10 @@ class WorkBuddyStore {
         // 空记录（只有 requests:1、token 全 0 的占位）不计入，避免污染日序列与占比
         if (totalTokens <= 0) continue;
         detail.keys.push(key);
+        if (priorKeys.has(key)) {
+          detail.excludedKeys.push(key);
+          continue;
+        }
 
         const bucket = {
           inputTokens,
@@ -293,7 +303,8 @@ class WorkBuddyStore {
         if (!detail.sessionId && record.sessionId) detail.sessionId = record.sessionId;
 
         addBucket(detail.tokens, bucket);
-        detail.credits += Number(provider.rawUsage && provider.rawUsage.credit) || Number(provider.credit) || 0;
+        const credit = Number(provider.rawUsage && provider.rawUsage.credit) || Number(provider.credit) || 0;
+        detail.credits += credit;
 
         const model = provider.model || provider.requestModelId || "unknown";
         if (!detail.models[model]) detail.models[model] = zeroBucket();
@@ -303,6 +314,7 @@ class WorkBuddyStore {
           const day = dayKeyOf(date);
           if (!detail.days[day]) detail.days[day] = zeroBucket();
           addBucket(detail.days[day], bucket);
+          if (credit) detail.creditDays[day] = (detail.creditDays[day] || 0) + credit;
           if (!detail.modelDays[day]) detail.modelDays[day] = {};
           if (!detail.modelDays[day][model]) detail.modelDays[day][model] = zeroBucket();
           addBucket(detail.modelDays[day][model], bucket);
@@ -373,34 +385,43 @@ class WorkBuddyStore {
       let changed = false;
       /** 全局去重：同一 step 在多个会话文件里出现过就只算一次 */
       const globalKeys = new Set();
+      // 一次扫描原子替换明细，避免刷新途中 snapshot 混用不同去重口径。
+      const nextFiles = new Map();
 
       for (const info of files) {
         index += 1;
         if (onProgress) onProgress({ index, total: files.length, name: path.basename(info.path) });
         const existing = this.files.get(info.path);
-        if (!force && existing && existing.size === info.size && existing.mtimeMs === info.mtimeMs && existing.detail) {
-          for (const key of existing.detail.keys || []) globalKeys.add(key);
-          continue;
+        // 文件没变不代表去重上下文没变（例如前序文件被删除、追加或排序变化）。
+        // 只有排除集合也相同才可复用缓存，否则重新解析该文件，恢复或排除对应 step。
+        const sameContext = existing && existing.detail && Array.isArray(existing.detail.excludedKeys) &&
+          (() => {
+            const excluded = new Set(existing.detail.excludedKeys);
+            return (existing.detail.keys || []).every(key => globalKeys.has(key) === excluded.has(key));
+          })();
+        let entry;
+        if (!force && existing && existing.size === info.size && existing.mtimeMs === info.mtimeMs && sameContext) {
+          entry = existing;
+        } else {
+          try {
+            const builder = this.createFileBuilder(info.path, globalKeys);
+            await this.scanFile(info.path, info.size, builder.feed);
+            entry = { size: info.size, mtimeMs: info.mtimeMs, detail: builder.finish() };
+            changed = true;
+          } catch {
+            // 读取失败时，仅保留仍符合本次去重上下文的旧明细，下次继续重试。
+            if (sameContext) entry = existing;
+          }
         }
-        try {
-          const builder = this.createFileBuilder(info.path);
-          await this.scanFile(info.path, info.size, builder.feed);
-          const detail = builder.finish();
-          this.files.set(info.path, { size: info.size, mtimeMs: info.mtimeMs, detail });
-          for (const key of detail.keys) globalKeys.add(key);
-          changed = true;
-        } catch {
-          /* 单个文件读失败继续 */
+        if (entry) {
+          nextFiles.set(info.path, entry);
+          for (const key of entry.detail.keys || []) globalKeys.add(key);
         }
       }
 
-      // 清理已经消失的日志
-      for (const key of [...this.files.keys()]) {
-        if (!files.some(info => info.path === key)) {
-          this.files.delete(key);
-          changed = true;
-        }
-      }
+      // 清理已经消失或无法复用的日志，按本次扫描顺序保存一致的快照。
+      if (nextFiles.size !== this.files.size || [...nextFiles.keys()].some(key => !this.files.has(key))) changed = true;
+      this.files = nextFiles;
 
       if (changed || !this.builtAt) this.builtAt = new Date().toISOString();
       if (changed) this.saveCache();
@@ -423,22 +444,20 @@ class WorkBuddyStore {
     const projectModelDays = {};
     const dailyHours = {};
     const sum = zeroBucket();
-    const seenKeys = new Set();
     const priceTable = this.pricing;
     let credits = 0;
+    /** 按天汇总的积分（跨文件去重后），今日积分从这里取 */
+    const creditsByDay = {};
+    const todayKey = dayKeyOf(new Date());
     /** 输出速度汇总：跟 Codex 结构完全一致（含按项目拆分的 projectDays） */
     const speed = { turns: 0, outputTokens: 0, durationMs: 0, days: {}, models: {}, hours: {}, dayHours: {}, modelDays: {}, projectDays: {}, projects: {} };
 
     for (const entry of this.files.values()) {
       const detail = entry.detail;
-      if (!detail) continue;
+      // build 已在 step 粒度完成跨文件去重；整份重复文件不产生会话或速度统计。
+      if (!detail || !detail.tokens.records) continue;
 
       const projectKey = detail.project || "WorkBuddy";
-
-      // 跨文件去重后仍保留整份明细：重复只可能整份复制，出现重复说明该文件是续跑副本
-      const duplicate = (detail.keys || []).length > 0 && (detail.keys || []).every(key => seenKeys.has(key));
-      for (const key of detail.keys || []) seenKeys.add(key);
-      if (duplicate) continue;
 
       const sessionKey = detail.sessionId || detail.file;
       let session = sessionsById.get(sessionKey);
@@ -468,6 +487,9 @@ class WorkBuddyStore {
         addBucket(session.modelBuckets[model], bucket);
       }
       session.credit += detail.credits || 0;
+      for (const [day, value] of Object.entries(detail.creditDays || {})) {
+        creditsByDay[day] = (creditsByDay[day] || 0) + (Number(value) || 0);
+      }
       if (detail.firstAt && (!session.firstAt || detail.firstAt < session.firstAt)) session.firstAt = detail.firstAt;
       if (detail.lastAt && (!session.lastAt || detail.lastAt > session.lastAt)) session.lastAt = detail.lastAt;
       for (const model of Object.keys(detail.models)) session.models.add(model);
@@ -588,7 +610,6 @@ class WorkBuddyStore {
       .map(item => ({ ...item, share: merged.totalTokens ? item.totalTokens / merged.totalTokens : 0 }))
       .sort((a, b) => b.totalTokens - a.totalTokens);
 
-    const todayKey = dayKeyOf(new Date());
     const sessionList = [...sessionsById.values()]
       .filter(item => item.records > 0 && item.totalTokens > 0)
       .map(item => {
@@ -674,7 +695,7 @@ class WorkBuddyStore {
       roots: this.rootsInfo,
       baseline: null,
       throughput,
-      credits: { total: credits, today: sessionList.reduce((acc, item) => acc + (item.credit || 0), 0) },
+      credits: { total: credits, today: creditsByDay[todayKey] || 0, byDay: creditsByDay },
       totals: { ...merged, sessions: sessionList.length, cost: modelCost.cny },
       cost: {
         cny: modelCost.cny,

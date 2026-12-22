@@ -2176,31 +2176,35 @@
 
   /**
    * 某天的「混合单价」：项目桶是按天聚合的、不分模型，没法直接套某个模型的单价。
-   * 用当天各模型的实际用量加权出三档均价，再套到项目桶上。
+   * 用当天各模型的实际用量加权出四档均价，再套到项目桶上。
    * 这样项目花费与模型花费出自同一批桶，两边的合计能对上。
    */
   function dayUnit(day) {
     const byModel = state.detail && state.detail.modelDays ? state.detail.modelDays[day] : null;
     if (!byModel) return null;
-    const acc = { fresh: 0, freshCost: 0, cached: 0, cachedCost: 0, output: 0, outputCost: 0 };
+    const acc = { fresh: 0, freshCost: 0, cached: 0, cachedCost: 0, cacheWrite: 0, cacheWriteCost: 0, output: 0, outputCost: 0 };
     for (const [model, bucket] of Object.entries(byModel)) {
       const unit = unitFor(model);
       if (!unit) continue;
       const input = Math.max(0, bucket.inputTokens || 0);
       const cached = Math.min(input, Math.max(0, bucket.cachedInputTokens || 0));
       const fresh = input - cached;
+      const cacheWrite = Math.max(0, bucket.cacheWriteTokens || 0);
       const output = Math.max(0, bucket.outputTokens || 0);
       acc.fresh += fresh;
       acc.freshCost += fresh * unit.input;
       acc.cached += cached;
       acc.cachedCost += cached * unit.cached;
+      acc.cacheWrite += cacheWrite;
+      acc.cacheWriteCost += cacheWrite * (unit.cacheWrite || 0);
       acc.output += output;
       acc.outputCost += output * unit.output;
     }
-    if (!acc.fresh && !acc.cached && !acc.output) return null;
+    if (!acc.fresh && !acc.cached && !acc.cacheWrite && !acc.output) return null;
     return {
       input: acc.fresh ? acc.freshCost / acc.fresh : 0,
       cached: acc.cached ? acc.cachedCost / acc.cached : 0,
+      cacheWrite: acc.cacheWrite ? acc.cacheWriteCost / acc.cacheWrite : 0,
       output: acc.output ? acc.outputCost / acc.output : 0
     };
   }
@@ -2383,6 +2387,7 @@
           totalTokens: 0,
           inputTokens: 0,
           cachedInputTokens: 0,
+          cacheWriteTokens: 0,
           outputTokens: 0,
           records: 0,
           projectMap: new Map()
@@ -2390,6 +2395,7 @@
         current.totalTokens += bucket.totalTokens || 0;
         current.inputTokens += bucket.inputTokens || 0;
         current.cachedInputTokens += bucket.cachedInputTokens || 0;
+        current.cacheWriteTokens += bucket.cacheWriteTokens || 0;
         current.outputTokens += bucket.outputTokens || 0;
         current.records += bucket.records || 0;
         totals.set(model, current);
@@ -3524,7 +3530,12 @@
     const today = detail.today;
     const cacheRate = totals.inputTokens ? (totals.cachedInputTokens / totals.inputTokens) * 100 : 0;
     const todayRate = today && today.inputTokens ? (today.cachedInputTokens / today.inputTokens) * 100 : 0;
-    const credits = detail.credits || { total: 0 };
+    const credits = detail.credits || { total: 0, today: 0 };
+    /** 积分保留最多 1 位小数：整数不带 .0，小数如 31.78 → 31.8 */
+    const fmtCredit = n => {
+      const v = Math.round((Number(n) || 0) * 10) / 10;
+      return Number.isInteger(v) ? String(v) : v.toFixed(1);
+    };
     const rootHint = (detail.roots || [])
       .filter(item => item.files > 0)
       .map(item => "~/" + String(item.root).split(/[\\/]/).filter(Boolean).pop() + "/projects")
@@ -3572,10 +3583,10 @@
         icon: "total",
         label: "积分消耗",
         window: "累计",
-        num: credits.total ? credits.total.toFixed(0) : "—",
+        num: credits.total ? fmtCredit(credits.total) : "—",
         unit: "积分",
         hideMeter: true,
-        foot: "今日 <b>" + (credits.today ? credits.today.toFixed(0) : "0") + "</b> 积分",
+        foot: "今日 <b>" + fmtCredit(credits.today || 0) + "</b> 积分",
         hints: []
       },
       {
@@ -3738,11 +3749,12 @@
     const addInto = (dest, src) => {
       dest.inputTokens = (dest.inputTokens || 0) + (src.inputTokens || 0);
       dest.cachedInputTokens = (dest.cachedInputTokens || 0) + (src.cachedInputTokens || 0);
+      dest.cacheWriteTokens = (dest.cacheWriteTokens || 0) + (src.cacheWriteTokens || 0);
       dest.outputTokens = (dest.outputTokens || 0) + (src.outputTokens || 0);
       dest.totalTokens = (dest.totalTokens || 0) + (src.totalTokens || 0);
       dest.records = (dest.records || 0) + (src.records || 0);
     };
-    const blankBucket = () => ({ inputTokens: 0, cachedInputTokens: 0, outputTokens: 0, totalTokens: 0, records: 0 });
+    const blankBucket = () => ({ inputTokens: 0, cachedInputTokens: 0, cacheWriteTokens: 0, outputTokens: 0, totalTokens: 0, records: 0 });
     const mergeSpeed = (dest, cell) => {
       dest.turns = (dest.turns || 0) + (cell.turns || 0);
       dest.outputTokens = (dest.outputTokens || 0) + (cell.outputTokens || 0);

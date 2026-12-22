@@ -114,31 +114,35 @@
 
   /**
    * 某天的「混合单价」：项目桶是按天聚合的、不分模型，没法直接套某个模型的单价。
-   * 用当天各模型的实际用量加权出三档均价，再套到项目桶上。
+   * 用当天各模型的实际用量加权出四档均价，再套到项目桶上。
    * 这样项目花费与模型花费出自同一批桶，两边的合计能对上。
    */
   function dayUnit(day) {
     const byModel = state.detail && state.detail.modelDays ? state.detail.modelDays[day] : null;
     if (!byModel) return null;
-    const acc = { fresh: 0, freshCost: 0, cached: 0, cachedCost: 0, output: 0, outputCost: 0 };
+    const acc = { fresh: 0, freshCost: 0, cached: 0, cachedCost: 0, cacheWrite: 0, cacheWriteCost: 0, output: 0, outputCost: 0 };
     for (const [model, bucket] of Object.entries(byModel)) {
       const unit = unitFor(model);
       if (!unit) continue;
       const input = Math.max(0, bucket.inputTokens || 0);
       const cached = Math.min(input, Math.max(0, bucket.cachedInputTokens || 0));
       const fresh = input - cached;
+      const cacheWrite = Math.max(0, bucket.cacheWriteTokens || 0);
       const output = Math.max(0, bucket.outputTokens || 0);
       acc.fresh += fresh;
       acc.freshCost += fresh * unit.input;
       acc.cached += cached;
       acc.cachedCost += cached * unit.cached;
+      acc.cacheWrite += cacheWrite;
+      acc.cacheWriteCost += cacheWrite * (unit.cacheWrite || 0);
       acc.output += output;
       acc.outputCost += output * unit.output;
     }
-    if (!acc.fresh && !acc.cached && !acc.output) return null;
+    if (!acc.fresh && !acc.cached && !acc.cacheWrite && !acc.output) return null;
     return {
       input: acc.fresh ? acc.freshCost / acc.fresh : 0,
       cached: acc.cached ? acc.cachedCost / acc.cached : 0,
+      cacheWrite: acc.cacheWrite ? acc.cacheWriteCost / acc.cacheWrite : 0,
       output: acc.output ? acc.outputCost / acc.output : 0
     };
   }
