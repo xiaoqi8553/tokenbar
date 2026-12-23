@@ -4,7 +4,7 @@ All notable changes to this project will be documented in this file. Format base
 
 2.x 及更早版本的完整记录见 [CHANGELOG-2x.md](./CHANGELOG-2x.md)。
 
-## [Unreleased]
+## [5.2.6] - 2026-12-23
 
 ### Fixed
 
@@ -12,6 +12,7 @@ All notable changes to this project will be documented in this file. Format base
 - WorkBuddy 对跨文件部分重叠的 step 逐条去重，同时修正积分、Token、模型/项目和速度统计；缓存会在前序日志变化时重新核对。
 - 模型、项目及总览的等价费用保留缓存写入成本，避免模型总计低于已完整归属的项目费用。
 - 补齐 Gemini Helium 的 Google Gemini API Standard 单价，每百万 token 输入 $1.50、缓存命中 $0.075、输出 $7.50。
+- 更新模型/项目分布的桌面冒烟测试及回归测试，与 v5.2.5 的双向占比界面一致，修复过期断言导致的 Windows CI 失败。
 
 ## [5.2.5] - 2026-12-21
 

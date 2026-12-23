@@ -2,7 +2,7 @@
   "version": 3,
   "target": "source",
   "files": {
-    "package.json": "17bc9682501d7db14d1ca63ff8c97ed55b36b23a0f2f5ee4f2c8c494ed6d7acf",
+    "package.json": "401f8819fac5d79dffed035181cd42f98072690a2974a48cfcd6958f3db5191c",
     "desktop/main.cjs": "3bf7c8ae97746bb8ded722ef6e6ae62ce37645e10b99379860b52cc08f2ed03b",
     "desktop/preload.cjs": "6f299218b5b138c1274e7c61bfdd6ef5ae9bc45311cd7e637021fcb5775dcefb",
     "desktop/popover.html": "a09242b959ab53375c0a2cfbb0b48ac05618003d0845e82ab6ed8940b5e6ca72",
@@ -37,6 +37,6 @@
     "desktop/data/codex-store/aggregate.cjs": "8dfd70517666c8046e0c03cc0b17ba8f19df245116251bb9b85aef7e92a65cff",
     "desktop/data/codex-store/builder.cjs": "b8e50aa69d30318f4abe31d258bf572db1048de2c111e6a4163f572a3dc59e28",
     "README.md": "85675831295d13d54fc87eebd139d2e8d787ecc86813298eca28e076d037c41e",
-    "CHANGELOG.md": "9356b69ad8345873365c93fb6124a00dc54390e628a8d7dd12f4ac8d5fef1f32"
+    "CHANGELOG.md": "aca23050addc12e6ce2e9a5c539047b40c8747204ba17babeffbac086e3abc74"
   }
 }
