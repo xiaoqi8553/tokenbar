@@ -417,24 +417,40 @@ async function main() {
     assert.ok(expanded.models > 0, "展开面板里逐行列出模型");
     assert.ok(expanded.meta.length > 0, "展开面板带上路径与时间范围");
 
-    // 3d. 分布条不再折叠：全是真实行，点开能看到四档 token
-    await dashboard.click("#models .bar-row");
-    const modelBar = await dashboard.evaluate(() => ({
-      open: document.querySelectorAll("#models .bar-row.open").length,
-      detail: document.querySelectorAll("#models .bar-detail:not([hidden])").length,
-      text: (document.querySelector("#models .bar-detail:not([hidden])") || {}).textContent || ""
+    // 3d. v5.2.5：模型/项目分布交叉展开。用已知的 3 个请求、1850 tokens
+    // 校验汇总及双向占比，而非已移除的旧版“新增输入 / 缓存命中”文字。
+    const distribution = await dashboard.evaluate(() => ({
+      model: document.querySelector("#models .bar-row").dataset.name,
+      project: document.querySelector("#projects .bar-row").dataset.name
     }));
-    assert.equal(modelBar.open, 1, "模型分布点行展开一行");
-    assert.equal(modelBar.detail, 1, "同时只展开一行");
-    assert.match(modelBar.text, /新增输入/);
-    assert.match(modelBar.text, /缓存命中/);
-    await dashboard.click("#projects .bar-row");
-    const projectBar = await dashboard.evaluate(() => ({
-      open: document.querySelectorAll("#projects .bar-row.open").length,
-      text: (document.querySelector("#projects .bar-detail:not([hidden])") || {}).textContent || ""
-    }));
-    assert.equal(projectBar.open, 1, "项目分布也能点开");
-    assert.match(projectBar.text, /新增输入/);
+    async function assertBreakdown(selector, expectedName) {
+      await dashboard.click(selector + " .bar-row");
+      const detail = await dashboard.evaluate(selector => {
+        const container = document.querySelector(selector);
+        const expanded = container.querySelector(".bar-detail:not([hidden])");
+        return {
+          open: container.querySelectorAll(".bar-row.open").length,
+          detail: container.querySelectorAll(".bar-detail:not([hidden])").length,
+          text: expanded ? expanded.textContent : "",
+          rows: expanded ? [...expanded.querySelectorAll(".proj-model-row")].map(row => ({
+            name: row.querySelector(".proj-model-name").textContent.trim(),
+            stat: row.querySelector(".proj-model-stat").textContent.trim(),
+            width: row.querySelector(".proj-model-bar i").style.width
+          })) : []
+        };
+      }, selector);
+      assert.equal(detail.open, 1, selector + " 点行展开一行");
+      assert.equal(detail.detail, 1, selector + " 同时只展开一行");
+      assert.match(detail.text, /请求\s*3/);
+      assert.match(detail.text, /花费\s*\$0\.00/);
+      assert.doesNotMatch(detail.text, /新增输入|缓存命中/);
+      assert.equal(detail.rows.length, 1, selector + " 应显示一个交叉分布项");
+      assert.equal(detail.rows[0].name, expectedName);
+      assert.match(detail.rows[0].stat, /100\.0%\s*·\s*1\.9K\s*·\s*\$0\.00/);
+      assert.equal(detail.rows[0].width, "100%");
+    }
+    await assertBreakdown("#models", distribution.project);
+    await assertBreakdown("#projects", distribution.model);
 
     // 3e. 主题切换：月之亮面 / 月之暗面，恰好一个选中且点击后写入 localStorage
     const themeInitial = await dashboard.evaluate(() => ({

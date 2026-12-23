@@ -1,6 +1,6 @@
 /**
  * 2.3.3 回归：模型 / 项目分布不再折叠成「前 6 + 其他 N 项」。
- * 既有静态口径断言，也把 renderBars / distDetail 抠出来真跑一遍，
+ * 既有静态口径断言，也把 renderBars / modelDetail / projectDetail 真跑一遍，
  * 防止以后又改回「看得到数字、看不到条目」。
  */
 
@@ -24,22 +24,27 @@ function extract(name) {
 
 function loadHelpers() {
   const bars = extract("renderBars");
-  const detail = extract("distDetail");
+  const summary = extract("breakdownSummary");
+  const model = extract("modelDetail");
+  const project = extract("projectDetail");
   const escapeHtml = value => String(value == null ? "" : value)
     .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   const fmtPercent = (n, digits) => Number(n).toFixed(digits) + "%";
   const fmtTokens = n => String(n);
   const fmtCount = n => String(n);
-  const fmtMoney = n => "¥" + Number(n).toFixed(0);
+  const fmtMoney = n => "$" + Number(n).toFixed(2);
   const renderBars = new Function(
     "escapeHtml", "fmtPercent", "fmtTokens",
     "return function renderBars(" + bars.args + ") {" + bars.body + "\n  }"
   )(escapeHtml, fmtPercent, fmtTokens);
-  const distDetail = new Function(
-    "fmtTokens", "fmtCount", "fmtMoney",
-    "return function distDetail(" + detail.args + ") {" + detail.body + "\n  }"
-  )(fmtTokens, fmtCount, fmtMoney);
-  return { renderBars, distDetail };
+  const { modelDetail, projectDetail } = new Function(
+    "escapeHtml", "fmtPercent", "fmtTokens", "fmtCount", "fmtMoney",
+    "function breakdownSummary(" + summary.args + ") {" + summary.body + "\n  }" +
+    "function modelDetail(" + model.args + ") {" + model.body + "\n  }" +
+    "function projectDetail(" + project.args + ") {" + project.body + "\n  }" +
+    "return { modelDetail, projectDetail };"
+  )(escapeHtml, fmtPercent, fmtTokens, fmtCount, fmtMoney);
+  return { renderBars, modelDetail, projectDetail };
 }
 
 function items(count) {
@@ -105,24 +110,34 @@ test("点开的行保持展开，重渲染保留滚动位置", () => {
   assert.equal(container.scrollTop, 700, "刷新后不能被弹回顶部");
 });
 
-test("展开明细与请求日志同口径：新增输入 = input − 缓存命中", () => {
-  const { distDetail } = loadHelpers();
-  const html = distDetail({
-    inputTokens: 900,
-    cachedInputTokens: 400,
-    outputTokens: 100,
-    records: 3,
-    cost: 12.6,
-    turns: 2,
-    tps: 20.5
-  });
-  // fmtTokens 在测试里是原样数字，便于精确核对数值而不是格式
-  assert.match(html, /新增输入 <b>500<\/b>/);
-  assert.match(html, /缓存命中 <b>400<\/b>/);
-  assert.match(html, /输出 <b>100<\/b>/);
-  assert.match(html, /请求 <b>3<\/b>/);
-  assert.match(html, /花费 <b>¥13<\/b>/);
-  assert.match(html, /速度 <b>20\.5 tok\/s<\/b>（2 轮）/);
+test("v5.2.5 模型/项目展开显示交叉占比、用量及花费，不再显示旧版三档文字", () => {
+  const { modelDetail, projectDetail } = loadHelpers();
+  const base = { records: 3, cost: 12.6, turns: 2, tps: 20.5 };
+  for (const [fn, key, nameKey] of [
+    [modelDetail, "projects", "project"],
+    [projectDetail, "models", "model"]
+  ]) {
+    const html = fn({
+      ...base,
+      [key]: [
+        { [nameKey]: "A<&", share: 0.75, totalTokens: 750, cost: 9.45 },
+        { [nameKey]: "B", share: 0.25, totalTokens: 250, cost: 3.15 }
+      ]
+    });
+    assert.match(html, /请求 <b>3<\/b>/);
+    assert.match(html, /花费 <b>\$12\.60<\/b>/);
+    assert.match(html, /速度 <b>20\.5 tok\/s<\/b>（2 轮）/);
+    assert.doesNotMatch(html, /新增输入|缓存命中|输出 <b>/);
+    assert.equal((html.match(/class="proj-model-row"/g) || []).length, 2);
+    assert.match(html, /A&lt;&amp;/);
+    assert.match(html, /75\.0%<\/b> · 750 · \$9\.45/);
+    assert.match(html, /25\.0%<\/b> · 250 · \$3\.15/);
+    assert.match(html, /width:75\.0%/);
+    assert.match(html, /width:25\.0%/);
+    const empty = fn(base);
+    assert.match(empty, /请求 <b>3<\/b>/);
+    assert.doesNotMatch(empty, /proj-model-row/);
+  }
 });
 
 test("项目侧也带三档 token 桶，否则展开明细会全是 0", () => {
