@@ -375,3 +375,12 @@ test("6.0 iPhone Duo 液态玻璃风格、悬浮侧栏与默认浅色", () => {
   assert.match(dashboard, /tokenbar\.v6\.themeDefaultLight/);
   assert.match(dashboard, /return "light";/);
 });
+
+test("6.1 iPhone Duo 动态效果：滑动胶囊、光影随动、滚动加厚与弹簧流变", () => {
+  assert.match(dashboard, /--spring:\s*cubic-bezier\(\.22,\s*1\.18,\s*\.36,\s*1\)/);
+  assert.match(dashboard, /function initDuoThumb/);
+  assert.match(dashboard, /function initDuoMotion/);
+  assert.match(dashboard, /@keyframes duoAmbientDrift/);
+  assert.match(dashboard, /\.topbar\.is-scrolled/);
+  assert.match(dashboard, /prefers-reduced-motion:\s*reduce/);
+});

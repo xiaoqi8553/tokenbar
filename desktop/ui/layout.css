@@ -1706,3 +1706,229 @@
     gap: 4px;
   }
   .heatmap-scale .hm-cell { width: 10px; height: 10px; }
+
+  /* ---------------- V6.1 · iPhone Duo 动态液态玻璃与物理弹簧 ---------------- */
+
+  /* 1. 柔和流动的环境光折射基底（让毛玻璃真正有「液态流动感」） */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: -12%;
+    z-index: -1;
+    pointer-events: none;
+    background: var(--ambient);
+    filter: blur(24px);
+    animation: duoAmbientDrift 22s ease-in-out infinite alternate;
+    will-change: transform;
+  }
+
+  @keyframes duoAmbientDrift {
+    0% { transform: translate3d(0, 0, 0) scale(1); }
+    50% { transform: translate3d(1.8%, -1.4%, 0) scale(1.04); }
+    100% { transform: translate3d(-1.4%, 1.6%, 0) scale(1.02); }
+  }
+
+  /* 2. 悬浮侧栏与所有胶囊分段控件的「滑动液态玻璃滑块」 */
+  .nav-group,
+  .range {
+    position: relative;
+    isolation: isolate;
+  }
+
+  .nav-group > button,
+  .range > button {
+    position: relative;
+    z-index: 1;
+  }
+
+  .nav-group.has-duo-thumb > button[aria-pressed="true"],
+  .range.has-duo-thumb > button[aria-pressed="true"] {
+    background: transparent !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+  }
+
+  .duo-thumb {
+    position: absolute;
+    left: 0;
+    top: 0;
+    z-index: 0;
+    pointer-events: none;
+    background: var(--panel-strong);
+    border: 1px solid var(--line);
+    box-shadow: var(--rim-strong), var(--shadow-pill);
+    border-radius: var(--radius-pill);
+    opacity: 0;
+    will-change: transform, width, height;
+    transition:
+      transform .42s var(--spring),
+      width .38s var(--spring-soft),
+      height .38s var(--spring-soft),
+      opacity .2s ease;
+  }
+
+  .duo-thumb.is-nav {
+    border-radius: 14px;
+    background:
+      linear-gradient(180deg, rgba(255, 255, 255, .28), transparent 65%),
+      var(--panel-strong);
+  }
+
+  .duo-thumb.is-ready { opacity: 1; }
+
+  /* 滑块滑动瞬间的轻微横向拉伸/回弹（液态张力感） */
+  .duo-thumb.is-moving {
+    filter: brightness(1.03);
+  }
+
+  /* 3. 光影随动折射高光（Liquid Glass Specular Sheen） */
+  .card,
+  .stat,
+  .agent-strip {
+    position: relative;
+    overflow: hidden;
+  }
+
+  /* 卡片内需要溢出显示的元素（tooltip / 滚动区）保持正常定位 */
+  .card > *,
+  .stat > *,
+  .agent-strip > * {
+    position: relative;
+    z-index: 1;
+  }
+
+  /* 趋势图卡片内 tooltip 需要不被裁切 */
+  .card:has(.chart-wrap) {
+    overflow: visible;
+  }
+
+  .card::after,
+  .stat::after,
+  .agent-strip::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    z-index: 0;
+    opacity: var(--sheen-o, 0);
+    background:
+      radial-gradient(
+        280px circle at var(--mx, 50%) var(--my, 50%),
+        var(--sheen-color),
+        var(--sheen-accent) 28%,
+        transparent 68%
+      );
+    transition: opacity .28s ease;
+  }
+
+  .stat:hover::after,
+  .card:hover::after,
+  .agent-strip:hover::after {
+    opacity: var(--sheen-o, .72);
+  }
+
+  /* 4. 顶栏随滚动渐进加厚磨砂（Scroll-Responsive Elevation） */
+  .topbar {
+    transition: background .24s ease, box-shadow .24s ease, border-color .24s ease, transform .24s var(--spring-soft);
+  }
+  .topbar.is-scrolled {
+    background: var(--panel-strong);
+    box-shadow: var(--rim-strong), 0 12px 32px rgba(15, 23, 42, .10);
+    border-color: color-mix(in srgb, var(--accent) 18%, var(--line));
+  }
+  html[data-theme="dark"] .topbar.is-scrolled {
+    box-shadow: var(--rim-strong), 0 14px 36px rgba(0, 0, 0, .48);
+  }
+
+  /* 5. 按压弹性反馈（iOS 27 / Duo Tactile Press） */
+  .nav-group > button:active,
+  .range > button:active,
+  .side-btn:active,
+  .icon-btn:active,
+  .agent-chip:active,
+  .qb-refresh:active,
+  .qb-query:active,
+  .qb-add:active,
+  .day-pill:active {
+    transform: scale(.962);
+    transition-duration: .09s;
+  }
+
+  .nav-group > button,
+  .range > button,
+  .side-btn,
+  .icon-btn,
+  .agent-chip,
+  .day-pill {
+    transition: transform .26s var(--spring), background .18s ease, color .18s ease, border-color .18s ease, box-shadow .18s ease;
+  }
+
+  /* 6. 切换数据源 / 区间时的弹簧交错流变入场 */
+  @keyframes duoViewIn {
+    from {
+      opacity: .35;
+      transform: translate3d(0, 10px, 0) scale(.992);
+    }
+    to {
+      opacity: 1;
+      transform: translate3d(0, 0, 0) scale(1);
+    }
+  }
+
+  main.is-switching > .stat-row .stat,
+  main.is-switching > .agent-strip,
+  main.is-switching > .card,
+  main.is-switching > .cols > .card {
+    animation: duoViewIn .38s var(--spring-soft) both;
+  }
+
+  main.is-switching > .stat-row .stat:nth-child(2) { animation-delay: 25ms; }
+  main.is-switching > .stat-row .stat:nth-child(3) { animation-delay: 50ms; }
+  main.is-switching > .stat-row .stat:nth-child(4) { animation-delay: 75ms; }
+  main.is-switching > .stat-row .stat:nth-child(5) { animation-delay: 100ms; }
+  main.is-switching > .stat-row .stat:nth-child(6) { animation-delay: 125ms; }
+  main.is-switching > .card { animation-delay: 60ms; }
+  main.is-switching > .cols > .card:nth-child(1) { animation-delay: 85ms; }
+  main.is-switching > .cols > .card:nth-child(2) { animation-delay: 115ms; }
+
+  /* 7. 分布行展开明细的丝滑下滑 */
+  @keyframes duoDetailIn {
+    from { opacity: 0; transform: translate3d(0, -6px, 0); }
+    to { opacity: 1; transform: translate3d(0, 0, 0); }
+  }
+  .bar-detail:not([hidden]) {
+    animation: duoDetailIn .26s var(--spring-soft) both;
+  }
+
+  /* 8. 进度条 / 圆环的物理阻尼过渡 */
+  .bar-track i,
+  .proj-model-bar i,
+  .meter i,
+  .qb-bar i {
+    transition: width .52s var(--spring-soft);
+  }
+  .stat-ring .ring-fg {
+    transition: stroke-dashoffset .62s var(--spring-soft);
+  }
+
+  /* 9. 尊重系统减少动态效果偏好 */
+  @media (prefers-reduced-motion: reduce) {
+    body::before { animation: none; }
+    .duo-thumb,
+    .topbar,
+    .bar-track i,
+    .proj-model-bar i,
+    .meter i,
+    .qb-bar i,
+    .stat-ring .ring-fg {
+      transition: none !important;
+    }
+    main.is-switching > .stat-row .stat,
+    main.is-switching > .agent-strip,
+    main.is-switching > .card,
+    main.is-switching > .cols > .card,
+    .bar-detail:not([hidden]) {
+      animation: none !important;
+    }
+  }

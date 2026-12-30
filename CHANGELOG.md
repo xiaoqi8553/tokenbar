@@ -4,15 +4,15 @@ All notable changes to this project will be documented in this file. Format base
 
 2.x 及更早版本的完整记录见 [CHANGELOG-2x.md](./CHANGELOG-2x.md)。
 
-## [5.2.6] - 2026-12-23
+## [6.1.0] - 2026-12-30
 
-### Fixed
+### Added
 
-- WorkBuddy 今日积分按本地日期累计，积分卡保留最多一位小数（感谢 [@xiaoliu66](https://github.com/xiaoliu66) 的 [PR #2](https://github.com/xiaoqi8553/tokenbar/pull/2)）。
-- WorkBuddy 对跨文件部分重叠的 step 逐条去重，同时修正积分、Token、模型/项目和速度统计；缓存会在前序日志变化时重新核对。
-- 模型、项目及总览的等价费用保留缓存写入成本，避免模型总计低于已完整归属的项目费用。
-- 补齐 Gemini Helium 的 Google Gemini API Standard 单价，每百万 token 输入 $1.50、缓存命中 $0.075、输出 $7.50。
-- 更新模型/项目分布的桌面冒烟测试及回归测试，与 v5.2.5 的双向占比界面一致，修复过期断言导致的 Windows CI 失败。
+- **iPhone Duo 动态液态玻璃与物理弹簧交互**：
+  - **滑动液态胶囊指示器（`duo-thumb`）**：左侧导航栏（总览 / Codex / Antigravity / WorkBuddy）及全部胶囊分段控件（时间范围、图表形态/指标、排序、时段、筛选、主题）均改为物理弹簧滑动的毛玻璃滑块，支持窗口缩放与首次展开自动校准。
+  - **光影随动高光折射（Liquid Glass Specular Sheen）**：鼠标移过卡片时，按 `requestAnimationFrame` 实时追踪光斑高光位置，呈现更接近 iOS 27 / iPhone Duo 的玻璃折射质感。
+  - **环境光流动与滚动渐进加厚**：背景环境光柔和呼吸流动；滚动主画布时顶栏自动加厚磨砂并加深阴影（`.topbar.is-scrolled`）。
+  - **弹簧流变与触感按压**：切换数据源或时间范围触发交错弹簧入场；分布行展开明细平滑下滑；按钮与胶囊增加按压回弹缩放；进度条/圆环改用弹簧阻尼过渡，并尊重系统 `prefers-reduced-motion` 设置。
 
 ## [6.0.0] - 2026-12-30
 
@@ -23,6 +23,16 @@ All notable changes to this project will be documented in this file. Format base
   - **冰雾浅色 / 黑曜深色双套液态玻璃材质**：背景引入柔和冷调环境光渐变，卡片统一使用 `backdrop-filter` 毛玻璃、`1px` 细腻内高光描边、连续曲率大圆角（Squircle）与柔和景深阴影。
   - **胶囊分段控件与双栏对称画布**：顶栏、底栏与趋势/分布/会话卡片均改为悬浮玻璃容器；时间范围与视图切换统一为圆角胶囊滑块，保持固定宽度与位置不跳动。
   - **默认浅色主题**：首次启动 V6.0 自动切到浅色「冰雾液态玻璃」主题，仍支持在侧栏底部随时切换「月之亮面 / 月之暗面」并持久记住偏好。
+
+## [5.2.6] - 2026-12-23
+
+### Fixed
+
+- WorkBuddy 今日积分按本地日期累计，积分卡保留最多一位小数（感谢 [@xiaoliu66](https://github.com/xiaoliu66) 的 [PR #2](https://github.com/xiaoqi8553/tokenbar/pull/2)）。
+- WorkBuddy 对跨文件部分重叠的 step 逐条去重，同时修正积分、Token、模型/项目和速度统计；缓存会在前序日志变化时重新核对。
+- 模型、项目及总览的等价费用保留缓存写入成本，避免模型总计低于已完整归属的项目费用。
+- 补齐 Gemini Helium 的 Google Gemini API Standard 单价，每百万 token 输入 $1.50、缓存命中 $0.075、输出 $7.50。
+- 更新模型/项目分布的桌面冒烟测试及回归测试，与 v5.2.5 的双向占比界面一致，修复过期断言导致的 Windows CI 失败。
 
 ## [5.2.5] - 2026-12-21
 

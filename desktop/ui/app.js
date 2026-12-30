@@ -335,6 +335,138 @@
   });
 
   // ---------------------------------------------------------------------
+  // V6.1 · iPhone Duo 动态效果引擎：滑动液态胶囊 / 光影随动 / 滚动加厚 / 视图弹簧流变
+  // ---------------------------------------------------------------------
+  const duoControllers = [];
+
+  function initDuoThumb(container, isNav) {
+    if (!container || container.dataset.duoBound) return;
+    container.dataset.duoBound = "1";
+    container.classList.add("has-duo-thumb");
+    const thumb = document.createElement("span");
+    thumb.className = "duo-thumb" + (isNav ? " is-nav" : "");
+    thumb.setAttribute("aria-hidden", "true");
+    container.insertBefore(thumb, container.firstChild);
+
+    let placed = false;
+    const place = instant => {
+      const active = container.querySelector('button[aria-pressed="true"]');
+      if (!active || active.offsetWidth === 0 || active.offsetHeight === 0) {
+        thumb.classList.remove("is-ready");
+        placed = false;
+        return;
+      }
+      const x = active.offsetLeft;
+      const y = active.offsetTop;
+      const w = active.offsetWidth;
+      const h = active.offsetHeight;
+      if (instant || !placed) {
+        const prev = thumb.style.transition;
+        thumb.style.transition = "none";
+        thumb.style.transform = "translate3d(" + x + "px," + y + "px,0)";
+        thumb.style.width = w + "px";
+        thumb.style.height = h + "px";
+        thumb.offsetWidth;
+        thumb.style.transition = prev;
+        placed = true;
+      } else {
+        thumb.classList.add("is-moving");
+        thumb.style.transform = "translate3d(" + x + "px," + y + "px,0)";
+        thumb.style.width = w + "px";
+        thumb.style.height = h + "px";
+        clearTimeout(thumb._moveTimer);
+        thumb._moveTimer = setTimeout(() => thumb.classList.remove("is-moving"), 320);
+      }
+      thumb.classList.add("is-ready");
+    };
+
+    if (typeof MutationObserver === "function") {
+      const obs = new MutationObserver(() => requestAnimationFrame(() => place(false)));
+      obs.observe(container, { attributes: true, attributeFilter: ["aria-pressed"], subtree: true, childList: true });
+    }
+    container.addEventListener("click", () => requestAnimationFrame(() => place(false)));
+    duoControllers.push(place);
+    requestAnimationFrame(() => place(true));
+  }
+
+  function initDuoMotion() {
+    initDuoThumb($("source"), true);
+    document.querySelectorAll(".range").forEach(el => initDuoThumb(el, false));
+    window.addEventListener("resize", () => {
+      requestAnimationFrame(() => duoControllers.forEach(fn => fn(true)));
+    });
+
+    // 2. 光影随动折射高光（仅在鼠标指针移动时按 rAF 更新，低开销 60fps）
+    let activeCard = null;
+    let sheenRaf = 0;
+    let lastX = 0;
+    let lastY = 0;
+    const flushSheen = () => {
+      sheenRaf = 0;
+      if (!activeCard) return;
+      const rect = activeCard.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+      activeCard.style.setProperty("--mx", (lastX - rect.left).toFixed(1) + "px");
+      activeCard.style.setProperty("--my", (lastY - rect.top).toFixed(1) + "px");
+      activeCard.style.setProperty("--sheen-o", "0.78");
+    };
+    document.addEventListener("pointermove", event => {
+      if (event.pointerType === "touch") return;
+      const target = event.target && event.target.closest ? event.target.closest(".stat, .card, .agent-strip") : null;
+      if (activeCard && activeCard !== target) {
+        activeCard.style.setProperty("--sheen-o", "0");
+      }
+      activeCard = target;
+      if (!activeCard) return;
+      lastX = event.clientX;
+      lastY = event.clientY;
+      if (!sheenRaf) sheenRaf = requestAnimationFrame(flushSheen);
+    }, { passive: true });
+    document.addEventListener("pointerleave", () => {
+      if (activeCard) activeCard.style.setProperty("--sheen-o", "0");
+      activeCard = null;
+    });
+
+    // 3. 顶栏随滚动渐进加厚磨砂
+    const mainEl = document.querySelector("main");
+    const topbarEl = document.querySelector(".topbar");
+    if (mainEl && topbarEl) {
+      const syncScroll = () => topbarEl.classList.toggle("is-scrolled", mainEl.scrollTop > 10);
+      mainEl.addEventListener("scroll", syncScroll, { passive: true });
+      syncScroll();
+    }
+
+    // 4. 切换数据源 / 时间范围触发弹簧交错流变动画
+    let switchTimer;
+    const triggerReflow = () => {
+      if (!mainEl) return;
+      mainEl.classList.remove("is-switching");
+      void mainEl.offsetWidth;
+      mainEl.classList.add("is-switching");
+      clearTimeout(switchTimer);
+      switchTimer = setTimeout(() => mainEl.classList.remove("is-switching"), 520);
+    };
+    ["source", "range"].forEach(id => {
+      const el = $(id);
+      if (!el) return;
+      el.addEventListener("click", event => {
+        if (event.target.closest("button")) triggerReflow();
+      });
+    });
+
+    // 启动屏淡出后重新校准一次所有滑块位置（避免 hidden 时 offsetWidth 为 0）
+    const appEl = $("app");
+    if (appEl && typeof MutationObserver === "function") {
+      const appObs = new MutationObserver(() => {
+        if (!appEl.hidden) {
+          requestAnimationFrame(() => duoControllers.forEach(fn => fn(true)));
+        }
+      });
+      appObs.observe(appEl, { attributes: true, attributeFilter: ["hidden"] });
+    }
+  }
+
+  // ---------------------------------------------------------------------
   // 启动
   // ---------------------------------------------------------------------
   // 系统主题变了就跟随；用户手动选过「月之亮面 / 月之暗面」则尊重显式偏好
@@ -353,6 +485,7 @@
   buildHourTabs();
   buildSourceTabs();
   bindButtons();
+  initDuoMotion();
   bindSign();
   bindAuth();
   startQuotaBoard();
