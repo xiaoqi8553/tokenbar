@@ -358,6 +358,8 @@
     let dragStartX = 0;
     let dragStartY = 0;
     let dragHoverBtn = null;
+    let suppressNativeClick = false;
+    let programmaticClick = false;
 
     const place = instant => {
       if (dragging) return;
@@ -436,6 +438,14 @@
       }
     };
 
+    container.addEventListener("click", event => {
+      if (suppressNativeClick && !programmaticClick) {
+        event.stopPropagation();
+        event.preventDefault();
+        suppressNativeClick = false;
+      }
+    }, true);
+
     container.addEventListener("pointerdown", event => {
       if (event.button !== 0 || event.pointerType === "touch") return;
       if (!event.target.closest("button")) return;
@@ -455,6 +465,9 @@
         dragMoved = true;
         thumb.classList.add("is-dragging", "is-ready");
         container.classList.add("is-dragging");
+        if (typeof container.setPointerCapture === "function") {
+          try { container.setPointerCapture(event.pointerId); } catch {}
+        }
       }
       moveThumbToPointer(event.clientX, event.clientY);
     }, { passive: true });
@@ -463,23 +476,30 @@
       if (!dragging || (event && event.pointerId !== dragPointerId)) return;
       const wasDrag = dragMoved;
       const targetBtn = dragHoverBtn;
+      const pid = dragPointerId;
       dragging = false;
       dragMoved = false;
       dragPointerId = null;
       dragHoverBtn = null;
       thumb.classList.remove("is-dragging");
       container.classList.remove("is-dragging");
+      if (typeof container.releasePointerCapture === "function") {
+        try { if (container.hasPointerCapture(pid)) container.releasePointerCapture(pid); } catch {}
+      }
       if (wasDrag) {
-        // 阻止拖拽抬起时误触发起点按钮 click
-        const suppressClick = e => { e.stopPropagation(); e.preventDefault(); };
-        container.addEventListener("click", suppressClick, { capture: true, once: true });
-        setTimeout(() => container.removeEventListener("click", suppressClick, { capture: true }), 80);
+        // 先拦截浏览器随后派发的原生 click（避免误触发起点按钮），
+        // 再用 programmaticClick 放行我们主动派发的目标按钮 click。
+        suppressNativeClick = true;
+        setTimeout(() => { suppressNativeClick = false; }, 120);
         if (targetBtn && targetBtn.getAttribute("aria-pressed") !== "true") {
-          targetBtn.click();
+          programmaticClick = true;
+          try { targetBtn.click(); } finally { programmaticClick = false; }
         }
         schedulePlace(false);
       }
     };
+    container.addEventListener("pointerup", endDrag);
+    container.addEventListener("pointercancel", endDrag);
     document.addEventListener("pointerup", endDrag);
     document.addEventListener("pointercancel", endDrag);
 
@@ -575,7 +595,7 @@
       if (rect.width <= 0 || rect.height <= 0) return;
       activeCard.style.setProperty("--mx", (lastX - rect.left).toFixed(1) + "px");
       activeCard.style.setProperty("--my", (lastY - rect.top).toFixed(1) + "px");
-      activeCard.style.setProperty("--sheen-o", "0.72");
+      activeCard.style.setProperty("--sheen-o", "0.42");
     };
     document.addEventListener("pointermove", event => {
       if (event.pointerType === "touch") return;

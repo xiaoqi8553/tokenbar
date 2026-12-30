@@ -55,8 +55,7 @@ TokenBar tries to achieve the following goals:
 
 <table>
   <tr>
-    <td><a href="docs/shots/popover.png"><img src="docs/shots/popover.png" alt="托盘弹窗" width="420"></a><br><b>托盘弹窗</b> — 额度、今日用量、等价花费与签到入口。</td>
-    <td><a href="docs/shots/auth-panel.png"><img src="docs/shots/auth-panel.png" alt="授权面板" width="420"></a><br><b>授权面板</b> — 本机 Codex 账号、OAuth 设备码授权与隐藏账号。</td>
+    <td colspan="2" align="center"><a href="docs/shots/auth-panel.png"><img src="docs/shots/auth-panel.png" alt="授权面板" width="420"></a><br><b>授权面板</b> — 本机 Codex 账号、OAuth 设备码授权与隐藏账号。</td>
   </tr>
   <tr>
     <td><a href="docs/shots/dashboard-light.png"><img src="docs/shots/dashboard-light.png" alt="看板亮色" width="420"></a><br><b>完整看板 · 月之亮面</b> — 六张指标卡与按天趋势。</td>

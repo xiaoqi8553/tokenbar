@@ -18,7 +18,6 @@ function registerDashboardHandlers(ctx) {
     ctx.attachLiveQuota(ctx);
     ctx.attachAntigravityQuota(ctx);
     ctx.updateTray(ctx);
-    ctx.pushStatusToPopover(ctx);
     return detail;
   });
 
@@ -32,7 +31,6 @@ function registerDashboardHandlers(ctx) {
     ctx.attachLiveQuota(ctx);
     ctx.attachAntigravityQuota(ctx);
     ctx.updateTray(ctx);
-    ctx.pushStatusToPopover(ctx);
     ctx.refreshLiveQuota(ctx, true).catch(() => {});
     return detail;
   });
@@ -90,6 +88,30 @@ function registerDashboardHandlers(ctx) {
   });
   ctx.ipcMain.handle("dashboard:open-external", (_event, url) => {
     if (typeof url === "string" && /^https:\/\//i.test(url)) ctx.shell.openExternal(url);
+    return true;
+  });
+
+  // 科研通签到（随完整看板 IPC 一并注册）
+  ctx.ipcMain.handle("ablesci:list", () => {
+    if (!ctx.ablesciStore) return { accounts: [], today: "" };
+    try { return ctx.ablesciStore.list(); } catch (e) { return { accounts: [], today: "", error: e.message }; }
+  });
+  ctx.ipcMain.handle("ablesci:add", (_event, email, password) => {
+    if (!ctx.ablesciStore) throw new Error("签到模块尚未就绪");
+    return ctx.ablesciStore.addAccount(email, password);
+  });
+  ctx.ipcMain.handle("ablesci:remove", (_event, id) => {
+    if (!ctx.ablesciStore) throw new Error("签到模块尚未就绪");
+    return ctx.ablesciStore.removeAccount(id);
+  });
+  ctx.ipcMain.handle("ablesci:sign", async () => {
+    if (!ctx.ablesciStore) throw new Error("签到模块尚未就绪");
+    const result = await ctx.ablesciStore.sign();
+    ctx.log(ctx, `ablesci sign: ${result.summary}`);
+    return result;
+  });
+  ctx.ipcMain.handle("ablesci:open-site", () => {
+    ctx.shell.openExternal("https://www.ablesci.com/");
     return true;
   });
 }

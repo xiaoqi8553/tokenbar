@@ -4,6 +4,19 @@ All notable changes to this project will be documented in this file. Format base
 
 2.x 及更早版本的完整记录见 [CHANGELOG-2x.md](./CHANGELOG-2x.md)。
 
+## [6.3.0] - 2026-12-30
+
+### Fixed
+
+- **修复滑块拖拽到目标项后「不能停止 / 弹回原位」**：`endDrag()` 此前在调用 `targetBtn.click()` 前注册了捕获阶段拦截器，导致主动派发的点击被自己吞掉；现改用 `suppressNativeClick` + `programmaticClick` 双标志区分原生误触与目标切换，并加上 `setPointerCapture`，松手即精准停靠并切换视图。
+- **收敛鼠标跟随光圈**：高光半径从 `280px` 大光斑收束为细腻的 `112px` 玻璃微光（去掉蓝色光晕与过强透明度），视觉更克制耐看。
+
+### Removed
+
+- **深度瘦身（结构减负）**：
+  - 彻底移除已废弃的迷你托盘小窗链路：`desktop/popover.html`、`desktop/preload.cjs`、`desktop/core/ipc/popover.cjs`、`scripts/dev-popover-mock-preload.cjs`、`scripts/dev-popover-shot.cjs`、`docs/shots/popover.png` 及 `main.cjs / windows.cjs / tray.cjs / stores.cjs / diagnostics.cjs / constants.cjs / builder.config.cjs` 中的全部 popover 残留代码（保留完整看板共用的 `ablesci:*` 签到 IPC，并收归 `desktop/core/ipc/dashboard.cjs`）。
+  - 删除 `render.js` 中 0 引用的 `distDetail()` 与 `layout.css` 中 `.range.source` / `.sign-top` / `.price-link` / `.is-moving` 死样式，并合并多处重复定义的 CSS 选择器。
+
 ## [6.2.1] - 2026-12-30
 
 ### Fixed

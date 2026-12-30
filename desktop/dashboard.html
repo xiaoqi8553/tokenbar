@@ -50,8 +50,7 @@
     --spring: cubic-bezier(.22, 1.18, .36, 1);
     --spring-soft: cubic-bezier(.2, .95, .32, 1);
     --ease-fluid: cubic-bezier(.25, .8, .25, 1);
-    --sheen-color: rgba(255, 255, 255, .62);
-    --sheen-accent: rgba(59, 130, 246, .16);
+    --sheen-color: rgba(255, 255, 255, .34);
   }
 
   html[data-theme="dark"] {
@@ -89,8 +88,7 @@
       radial-gradient(720px 440px at 78% 100%, rgba(16, 185, 129, .11), transparent 64%),
       radial-gradient(640px 400px at 14% 96%, rgba(56, 189, 248, .12), transparent 62%);
     --glass: rgba(24, 30, 44, .58);
-    --sheen-color: rgba(255, 255, 255, .14);
-    --sheen-accent: rgba(96, 165, 250, .20);
+    --sheen-color: rgba(255, 255, 255, .09);
   }
 
   * { box-sizing: border-box; }
@@ -592,6 +590,7 @@
     backdrop-filter: var(--blur);
     -webkit-backdrop-filter: var(--blur);
     -webkit-app-region: drag;
+    transition: background .24s ease, box-shadow .24s ease, border-color .24s ease, transform .24s var(--spring-soft);
   }
 
   .topbar button, .topbar .range { -webkit-app-region: no-drag; }
@@ -634,6 +633,10 @@
   .spacer { flex: 1; }
 
   .range {
+    position: relative;
+    isolation: isolate;
+    touch-action: none;
+    user-select: none;
     display: flex;
     gap: 2px;
     padding: 3px;
@@ -657,16 +660,6 @@
     gap: 5px;
     transition: background .18s ease, color .18s ease, box-shadow .18s ease;
   }
-  .range.source button {
-    min-width: 88px;
-    justify-content: center;
-  }
-  .range.source button svg { opacity: .78; flex: none; }
-  .range.source button[aria-pressed="true"] svg { opacity: 1; color: var(--accent); }
-  .range.source button[data-source="codex"][aria-pressed="true"] svg { color: #10a37f; }
-  .range.source button[data-source="antigravity"][aria-pressed="true"] svg { color: #4285f4; }
-  .range.source button[data-source="workbuddy"][aria-pressed="true"] svg { color: #01c886; }
-
   .range button:hover { color: var(--text); }
   .range button[aria-pressed="true"] {
     background: var(--panel-strong);
@@ -709,25 +702,6 @@
   .icon-btn[data-busy="1"] svg { animation: spin 1s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
 
-  .sign-top {
-    height: 30px;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 0 11px;
-    border: 1px solid var(--line);
-    border-radius: 8px;
-    background: var(--panel);
-    color: var(--text-2);
-    font: 540 12.5px/1 "Segoe UI", "Microsoft YaHei UI", sans-serif;
-    cursor: pointer;
-    position: relative;
-    white-space: nowrap;
-    transition: color .16s ease, border-color .16s ease, background .16s ease;
-  }
-  .sign-top:hover { color: var(--text); border-color: color-mix(in srgb, var(--text-3) 50%, transparent); }
-  .sign-top svg { color: #8b5cf6; }
-  .sign-top[data-busy="1"] { opacity: .6; pointer-events: none; }
   .sign-dot {
     position: absolute;
     top: -3px; right: -3px;
@@ -1038,15 +1012,17 @@
     font-weight: 640;
     letter-spacing: -1px;
     line-height: 1.1;
+    font-variant-numeric: tabular-nums;
   }
 
   .stat-unit { font-size: 14px; color: var(--text-3); }
 
   .meter {
+    position: relative;
     height: 5px;
     border-radius: 4px;
     background: var(--line-soft);
-    overflow: hidden;
+    overflow: visible;
   }
 
   .meter i {
@@ -1054,7 +1030,7 @@
     height: 100%;
     border-radius: 4px;
     background: var(--accent);
-    transition: width .45s cubic-bezier(.3, .8, .3, 1);
+    transition: width .52s var(--spring-soft);
   }
 
   .meter i[data-level="high"] { background: var(--warn); }
@@ -1087,7 +1063,6 @@
   .dot[data-tone="muted"] { background: var(--text-3); }
 
   /* 额度条上的时间进度刻度：柱子是「已用」，竖线是「时间过了多少」 */
-  .meter { position: relative; overflow: visible; }
   .meter .pace {
     position: absolute;
     top: -3px;
@@ -1127,15 +1102,6 @@
     font-variant-numeric: tabular-nums;
   }
   .stat-num.money { font-size: 31px; letter-spacing: -1.5px; }
-
-  .price-link {
-    color: var(--text-3);
-    text-decoration: underline;
-    text-decoration-color: color-mix(in srgb, var(--text-3) 45%, transparent);
-    text-underline-offset: 2px;
-    cursor: pointer;
-  }
-  .price-link:hover { color: var(--accent); }
 
   /* 区间概要条：把「一行小字」换成可读的指标 */
   .summary {
@@ -1688,7 +1654,6 @@
     margin-right: 6px;
     vertical-align: 1px;
   }
-  .hm-cell { cursor: pointer; }
   .hm-cell.is-selected { outline: 2px solid var(--accent); outline-offset: 1px; }
 
   .search-input {
@@ -1802,6 +1767,7 @@
     height: 15px;
     border-radius: 3.5px;
     background: var(--line-soft);
+    cursor: pointer;
   }
   .hm-cell:hover {
     outline: 1.5px solid var(--accent);
@@ -1838,8 +1804,7 @@
   }
 
   /* 2. 悬浮侧栏与所有胶囊分段控件的「滑动 / 可拖拽液态玻璃滑块」 */
-  .nav-group,
-  .range {
+  .nav-group {
     position: relative;
     isolation: isolate;
     touch-action: none;
@@ -1899,16 +1864,6 @@
     cursor: grabbing;
   }
 
-  /* 滑块滑动瞬间的轻微亮度反馈 */
-  .duo-thumb.is-moving {
-    filter: brightness(1.03);
-  }
-
-  /* 数值滚动跳动保持等宽不抖动 */
-  .stat-num {
-    font-variant-numeric: tabular-nums;
-  }
-
   /* 3. 光影随动折射高光（Liquid Glass Specular Sheen） */
   .card,
   .stat,
@@ -1948,24 +1903,20 @@
     opacity: var(--sheen-o, 0);
     background:
       radial-gradient(
-        280px circle at var(--mx, 50%) var(--my, 50%),
+        112px circle at var(--mx, 50%) var(--my, 50%),
         var(--sheen-color),
-        var(--sheen-accent) 28%,
-        transparent 68%
+        transparent 70%
       );
-    transition: opacity .28s ease;
+    transition: opacity .22s ease;
   }
 
   .stat:hover::after,
   .card:hover::after,
   .agent-strip:hover::after {
-    opacity: var(--sheen-o, .72);
+    opacity: var(--sheen-o, .38);
   }
 
   /* 4. 顶栏随滚动渐进加厚磨砂（Scroll-Responsive Elevation） */
-  .topbar {
-    transition: background .24s ease, box-shadow .24s ease, border-color .24s ease, transform .24s var(--spring-soft);
-  }
   .topbar.is-scrolled {
     background: var(--panel-strong);
     box-shadow: var(--rim-strong), 0 12px 32px rgba(15, 23, 42, .10);
@@ -4755,21 +4706,6 @@
       (item.tps ? " · " + item.tps.toFixed(1) + " tok/s（" + fmtCount(item.turns || 0) + " 轮）" : " · 无速度样本");
   }
 
-  /** 点分布行展开的四档明细，和请求明细同口径：新增输入 = input − 缓存命中 */
-  function distDetail(item) {
-    const input = item.inputTokens || 0;
-    const cached = Math.min(input, item.cachedInputTokens || 0);
-    const parts = [
-      '新增输入 <b>' + fmtTokens(input - cached) + '</b>',
-      '缓存命中 <b>' + fmtTokens(cached) + '</b>',
-      '输出 <b>' + fmtTokens(item.outputTokens || 0) + '</b>',
-      '请求 <b>' + fmtCount(item.records || 0) + '</b>',
-      '花费 <b>' + fmtMoney(item.cost || 0) + '</b>'
-    ];
-    if (item.tps) parts.push('速度 <b>' + item.tps.toFixed(1) + ' tok/s</b>（' + fmtCount(item.turns || 0) + ' 轮）');
-    return parts.join(' · ');
-  }
-
   function breakdownSummary(item) {
     const parts = [
       '请求 <b>' + fmtCount(item.records || 0) + '</b>',
@@ -6201,6 +6137,8 @@
     let dragStartX = 0;
     let dragStartY = 0;
     let dragHoverBtn = null;
+    let suppressNativeClick = false;
+    let programmaticClick = false;
 
     const place = instant => {
       if (dragging) return;
@@ -6279,6 +6217,14 @@
       }
     };
 
+    container.addEventListener("click", event => {
+      if (suppressNativeClick && !programmaticClick) {
+        event.stopPropagation();
+        event.preventDefault();
+        suppressNativeClick = false;
+      }
+    }, true);
+
     container.addEventListener("pointerdown", event => {
       if (event.button !== 0 || event.pointerType === "touch") return;
       if (!event.target.closest("button")) return;
@@ -6298,6 +6244,9 @@
         dragMoved = true;
         thumb.classList.add("is-dragging", "is-ready");
         container.classList.add("is-dragging");
+        if (typeof container.setPointerCapture === "function") {
+          try { container.setPointerCapture(event.pointerId); } catch {}
+        }
       }
       moveThumbToPointer(event.clientX, event.clientY);
     }, { passive: true });
@@ -6306,23 +6255,30 @@
       if (!dragging || (event && event.pointerId !== dragPointerId)) return;
       const wasDrag = dragMoved;
       const targetBtn = dragHoverBtn;
+      const pid = dragPointerId;
       dragging = false;
       dragMoved = false;
       dragPointerId = null;
       dragHoverBtn = null;
       thumb.classList.remove("is-dragging");
       container.classList.remove("is-dragging");
+      if (typeof container.releasePointerCapture === "function") {
+        try { if (container.hasPointerCapture(pid)) container.releasePointerCapture(pid); } catch {}
+      }
       if (wasDrag) {
-        // 阻止拖拽抬起时误触发起点按钮 click
-        const suppressClick = e => { e.stopPropagation(); e.preventDefault(); };
-        container.addEventListener("click", suppressClick, { capture: true, once: true });
-        setTimeout(() => container.removeEventListener("click", suppressClick, { capture: true }), 80);
+        // 先拦截浏览器随后派发的原生 click（避免误触发起点按钮），
+        // 再用 programmaticClick 放行我们主动派发的目标按钮 click。
+        suppressNativeClick = true;
+        setTimeout(() => { suppressNativeClick = false; }, 120);
         if (targetBtn && targetBtn.getAttribute("aria-pressed") !== "true") {
-          targetBtn.click();
+          programmaticClick = true;
+          try { targetBtn.click(); } finally { programmaticClick = false; }
         }
         schedulePlace(false);
       }
     };
+    container.addEventListener("pointerup", endDrag);
+    container.addEventListener("pointercancel", endDrag);
     document.addEventListener("pointerup", endDrag);
     document.addEventListener("pointercancel", endDrag);
 
@@ -6418,7 +6374,7 @@
       if (rect.width <= 0 || rect.height <= 0) return;
       activeCard.style.setProperty("--mx", (lastX - rect.left).toFixed(1) + "px");
       activeCard.style.setProperty("--my", (lastY - rect.top).toFixed(1) + "px");
-      activeCard.style.setProperty("--sheen-o", "0.72");
+      activeCard.style.setProperty("--sheen-o", "0.42");
     };
     document.addEventListener("pointermove", event => {
       if (event.pointerType === "touch") return;

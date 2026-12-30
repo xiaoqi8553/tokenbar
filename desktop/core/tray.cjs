@@ -3,27 +3,21 @@
 const { TOKEN_TRUNCATE } = require('./constants.cjs');
 
 /**
- * 托盘、额度刷新与 push 系列（W3 拆分自 main.cjs）。
+ * 托盘、额度刷新与进度推送（V6.3 已移除废弃小窗推送链路）。
  * 函数间相互调用一律走 ctx.xxx(ctx, ...)，避免循环依赖拿到 undefined。
  */
-
-function pushStatusToPopover(ctx) {
-  if (!ctx.popover || ctx.popover.isDestroyed() || !ctx.popoverReady) return;
-  ctx.popover.webContents.send("popover:status", ctx.latestStatus || { ok: false, phase: ctx.store ? ctx.store.phase : "idle" });
-}
-
-/** 科研通状态变了，让打开的弹窗重新拉一次签到状态 */
-function pushAbleSciChanged(ctx) {
-  if (!ctx.popover || ctx.popover.isDestroyed() || !ctx.popoverReady) return;
-  ctx.popover.webContents.send("ablesci:changed");
-}
 
 function pushDetailProgress(ctx, progress) {
   if (!ctx.mainWindow || ctx.mainWindow.isDestroyed()) return;
   ctx.mainWindow.webContents.send("dashboard:progress", progress);
 }
 
-/** 把 WorkBuddy 的当日/累计摘要挂到最新快照上，弹窗与托盘共用 */
+function pushStatusToDashboard(ctx) {
+  if (!ctx.mainWindow || ctx.mainWindow.isDestroyed()) return;
+  ctx.mainWindow.webContents.send("dashboard:status", ctx.latestStatus);
+}
+
+/** 把 WorkBuddy 的当日/累计摘要挂到最新快照上，托盘与看板共用 */
 function attachWorkBuddySummary(ctx) {
   if (!ctx.wbStore || !ctx.latestStatus) return;
   try {
@@ -32,10 +26,9 @@ function attachWorkBuddySummary(ctx) {
     return;
   }
   ctx.updateTray(ctx);
-  ctx.pushStatusToPopover(ctx);
 }
 
-/** 把 Antigravity 的当日/累计摘要挂到最新快照上，弹窗与托盘共用 */
+/** 把 Antigravity 的当日/累计摘要挂到最新快照上，托盘与看板共用 */
 function attachAntigravitySummary(ctx) {
   if (!ctx.agyStore || !ctx.latestStatus) return;
   try {
@@ -44,7 +37,6 @@ function attachAntigravitySummary(ctx) {
     return;
   }
   ctx.updateTray(ctx);
-  ctx.pushStatusToPopover(ctx);
 }
 
 /** 把实时额度挂到 latestStatus.quota，并记录来源，供界面标注「实时」 */
@@ -52,10 +44,7 @@ function applyLiveQuota(ctx, result) {
   if (!result || !result.quota || !ctx.latestStatus) return;
   ctx.latestStatus.quota = { ...result.quota, source: "api", account: result.email, fetchedAt: result.fetchedAt };
   ctx.updateTray(ctx);
-  ctx.pushStatusToPopover(ctx);
-  if (ctx.mainWindow && !ctx.mainWindow.isDestroyed()) {
-    ctx.mainWindow.webContents.send("dashboard:status", ctx.latestStatus);
-  }
+  pushStatusToDashboard(ctx);
 }
 
 /** 后台静默刷新实时额度：失败不影响用量主链路 */
@@ -81,7 +70,7 @@ function attachLiveQuota(ctx) {
   }
 }
 
-/** 把 Antigravity 实时额度挂到 latestStatus.antigravityQuota，弹窗与看板共用 */
+/** 把 Antigravity 实时额度挂到 latestStatus.antigravityQuota */
 function applyAntigravityQuota(ctx, result) {
   if (!result || !result.quota || !ctx.latestStatus) return;
   ctx.latestStatus.antigravityQuota = {
@@ -92,10 +81,7 @@ function applyAntigravityQuota(ctx, result) {
     error: null
   };
   ctx.updateTray(ctx);
-  ctx.pushStatusToPopover(ctx);
-  if (ctx.mainWindow && !ctx.mainWindow.isDestroyed()) {
-    ctx.mainWindow.webContents.send("dashboard:status", ctx.latestStatus);
-  }
+  pushStatusToDashboard(ctx);
 }
 
 /** 后台静默刷新 Antigravity 实时额度：失败保留已有缓存或记下错误原因 */
@@ -108,7 +94,6 @@ async function refreshAntigravityQuota(ctx, force = false) {
     ctx.log(ctx, `antigravity quota refresh failed: ${error.message}`);
     if (ctx.latestStatus && !ctx.latestStatus.antigravityQuota) {
       ctx.latestStatus.antigravityQuotaError = error.message;
-      ctx.pushStatusToPopover(ctx);
     }
   }
 }
@@ -147,11 +132,11 @@ function formatTokens(ctx, value) {
   return String(number);
 }
 
-/** 托盘右键「科研通签到」：签到后用系统通知反馈结果，不依赖弹窗是否打开 */
+/** 托盘右键「科研通签到」：无账号时直接打开主看板 */
 async function runTraySign(ctx) {
   if (!ctx.ablesciStore) return;
   if (ctx.ablesciStore.list().accounts.length === 0) {
-    ctx.showPopover(ctx);
+    ctx.showWindow(ctx).catch(() => {});
     return;
   }
   try {
@@ -164,8 +149,6 @@ async function runTraySign(ctx) {
         silent: true
       }).show();
     }
-    // 同步弹窗里的状态徽标
-    ctx.pushAbleSciChanged(ctx);
     ctx.log(ctx, `tray ablesci sign: ${result.summary}`);
   } catch (e) {
     ctx.log(ctx, `tray ablesci sign failed: ${e.message}`);
@@ -192,10 +175,7 @@ function updateTray(ctx) {
     { label: formatAgyQuotaLine(data?.antigravityQuota), enabled: false },
     { type: "separator" },
     { label: "立即同步数据", click: () => { ctx.refreshTrayStatus(ctx, true); } },
-    {
-      label: "科研通签到",
-      click: () => { ctx.runTraySign(ctx); }
-    },
+    { label: "科研通签到", click: () => { ctx.runTraySign(ctx); } },
     {
       label: "登录 Windows 时启动",
       type: "checkbox",
@@ -207,24 +187,11 @@ function updateTray(ctx) {
         ctx.updateTray(ctx);
       }
     },
-    {
-      label: "启动时打开完整看板",
-      type: "checkbox",
-      checked: ctx.preferences.startMode === "dashboard",
-      click: item => {
-        ctx.preferences.startMode = item.checked ? "dashboard" : "popover";
-        ctx.savePreferences(ctx, ctx.userDataPaths(ctx));
-        ctx.updateTray(ctx);
-      }
-    },
     { type: "separator" },
     { label: "退出 TokenBar", click: () => ctx.app.quit() }
   ]);
   ctx.tray.setContextMenu(null);
 }
-
-// 注：refreshTrayStatus 保留在门面 main.cjs（源码守门测试 live-refresh.test.js 直接
-// 读取其函数体断言 WorkBuddy 增量扫描形态），tray.cjs 通过 ctx.refreshTrayStatus 调用。
 
 function createTray(ctx) {
   const image = ctx.nativeImage.createFromPath(ctx.path.join(ctx.DESKTOP_DIR, "icon.png")).resize({ width: 32, height: 32 });
@@ -240,7 +207,7 @@ function createTray(ctx) {
 
 function installTray(ctx) {
   Object.assign(ctx, {
-    pushStatusToPopover, pushAbleSciChanged, pushDetailProgress, attachWorkBuddySummary, attachAntigravitySummary,
+    pushDetailProgress, attachWorkBuddySummary, attachAntigravitySummary,
     applyLiveQuota, refreshLiveQuota, attachLiveQuota,
     applyAntigravityQuota, refreshAntigravityQuota, attachAntigravityQuota,
     formatTokens, runTraySign, updateTray, createTray
@@ -249,7 +216,7 @@ function installTray(ctx) {
 }
 
 module.exports = {
-  installTray, pushStatusToPopover, pushAbleSciChanged, pushDetailProgress,
+  installTray, pushDetailProgress,
   attachWorkBuddySummary, attachAntigravitySummary, applyLiveQuota, refreshLiveQuota, attachLiveQuota,
   applyAntigravityQuota, refreshAntigravityQuota, attachAntigravityQuota,
   formatTokens, runTraySign, updateTray, createTray

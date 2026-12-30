@@ -1253,21 +1253,6 @@
       (item.tps ? " · " + item.tps.toFixed(1) + " tok/s（" + fmtCount(item.turns || 0) + " 轮）" : " · 无速度样本");
   }
 
-  /** 点分布行展开的四档明细，和请求明细同口径：新增输入 = input − 缓存命中 */
-  function distDetail(item) {
-    const input = item.inputTokens || 0;
-    const cached = Math.min(input, item.cachedInputTokens || 0);
-    const parts = [
-      '新增输入 <b>' + fmtTokens(input - cached) + '</b>',
-      '缓存命中 <b>' + fmtTokens(cached) + '</b>',
-      '输出 <b>' + fmtTokens(item.outputTokens || 0) + '</b>',
-      '请求 <b>' + fmtCount(item.records || 0) + '</b>',
-      '花费 <b>' + fmtMoney(item.cost || 0) + '</b>'
-    ];
-    if (item.tps) parts.push('速度 <b>' + item.tps.toFixed(1) + ' tok/s</b>（' + fmtCount(item.turns || 0) + ' 轮）');
-    return parts.join(' · ');
-  }
-
   function breakdownSummary(item) {
     const parts = [
       '请求 <b>' + fmtCount(item.records || 0) + '</b>',

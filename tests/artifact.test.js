@@ -42,12 +42,12 @@ test("artifact-manifest version 3，必需文件齐全且哈希均非空", () =>
   assert.ok(manifest.files && typeof manifest.files === "object");
 
   const required = [
-    "package.json", "desktop/main.cjs", "desktop/preload.cjs",
-    "desktop/popover.html", "desktop/dashboard.html", "desktop/dashboard-preload.cjs",
+    "package.json", "desktop/main.cjs",
+    "desktop/dashboard.html", "desktop/dashboard-preload.cjs",
     "desktop/data/codex-store.cjs", "desktop/data/codex-auth-store.cjs",
     "desktop/data/event-dedupe.cjs", "desktop/core/logger.cjs",
     "desktop/core/error-boundary.cjs", "desktop/core/windows.cjs",
-    "desktop/core/ipc/popover.cjs", "desktop/core/ipc/dashboard.cjs",
+    "desktop/core/ipc/dashboard.cjs",
     "desktop/core/ipc/auth.cjs", "README.md", "CHANGELOG.md"
   ];
   for (const file of required) {
@@ -103,8 +103,8 @@ test("builder.config.cjs 打包白名单包含 3.0 core/** 与 data/**", () => {
   const config = require("../desktop/builder.config.cjs");
   assert.ok(Array.isArray(config.files));
   for (const entry of [
-    "desktop/main.cjs", "desktop/core/**", "desktop/preload.cjs",
-    "desktop/popover.html", "desktop/dashboard.html", "desktop/dashboard-preload.cjs",
+    "desktop/main.cjs", "desktop/core/**",
+    "desktop/dashboard.html", "desktop/dashboard-preload.cjs",
     "desktop/data/**", "package.json"
   ]) {
     assert.ok(config.files.includes(entry), "打包白名单缺少 " + entry);

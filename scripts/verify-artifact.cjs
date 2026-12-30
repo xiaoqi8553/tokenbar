@@ -27,8 +27,6 @@ const MANIFEST = path.join(ROOT, "scripts", "artifact-manifest.json");
 const REQUIRED = [
   "package.json",
   "desktop/main.cjs",
-  "desktop/preload.cjs",
-  "desktop/popover.html",
   "desktop/dashboard.html",
   "desktop/dashboard-preload.cjs",
   "desktop/icon.png",
@@ -55,7 +53,6 @@ const EXPECTED_OPTIONAL = [
   "desktop/core/windows.cjs",
   "desktop/core/tray.cjs",
   "desktop/core/diagnostics.cjs",
-  "desktop/core/ipc/popover.cjs",
   "desktop/core/ipc/dashboard.cjs",
   "desktop/core/ipc/auth.cjs",
   "desktop/data/codex-store/parse.cjs",

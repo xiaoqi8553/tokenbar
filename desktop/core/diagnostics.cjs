@@ -9,7 +9,6 @@
  */
 
 const {
-  SHOT_POPOVER_DELAY_MS,
   SHOT_DASHBOARD_DELAY_MS,
   SHOT_UNMAXIMIZE_WAIT_MS,
   SHOT_RESIZE_WAIT_MS,
@@ -28,20 +27,6 @@ const {
 } = require('./constants.cjs');
 
 function installShotDiagnostics(ctx) {
-  // Dev 诊断：把真实弹窗内容截成 PNG，用于验证 preload 与真实数据链路
-  if (process.env.CODEX_TOKEN_POPOVER_SHOT) {
-    setTimeout(async () => {
-      try {
-        if (!ctx.popover || ctx.popover.isDestroyed()) return;
-        const image = await ctx.popover.webContents.capturePage();
-        ctx.fs.writeFileSync(process.env.CODEX_TOKEN_POPOVER_SHOT, image.toPNG());
-        process.stdout.write(`popover shot saved: ${process.env.CODEX_TOKEN_POPOVER_SHOT}\n`);
-      } catch (error) {
-        process.stdout.write(`popover shot failed: ${error.message}\n`);
-      }
-    }, SHOT_POPOVER_DELAY_MS);
-  }
-
   // Dev 诊断：把真实看板内容截成 PNG，用于验证 preload 与真实数据链路
   if (process.env.CODEX_TOKEN_DASHBOARD_SHOT) {
     setTimeout(async () => {

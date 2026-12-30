@@ -30,7 +30,6 @@ const { installPaths } = require("./core/paths.cjs");
 const { installPrefs } = require("./core/prefs.cjs");
 const { installWindows } = require("./core/windows.cjs");
 const { installTray } = require("./core/tray.cjs");
-const { installPopoverIpc } = require("./core/ipc/popover.cjs");
 const { installDashboardIpc } = require("./core/ipc/dashboard.cjs");
 const { installAuthIpc } = require("./core/ipc/auth.cjs");
 const { installStores } = require("./core/stores.cjs");
@@ -57,8 +56,6 @@ const ctx = {
 
   // 可变状态
   mainWindow: null,
-  popover: null,
-  popoverReady: false,
   trayMenu: null,
   tray: null,
   /** 关窗口默认只是隐藏，退出时才允许真关 */
@@ -68,7 +65,7 @@ const ctx = {
   startupError: "",
   statusTimer: null,
   smokeExitTimer: null,
-  preferences: { launchAtLogin: false, startMode: "dashboard", popoverOnly: false },
+  preferences: { launchAtLogin: false },
   store: null,
   wbStore: null,
   agyStore: null,
@@ -93,7 +90,6 @@ installPaths(ctx);
 installPrefs(ctx);
 installWindows(ctx);
 installTray(ctx);
-installPopoverIpc(ctx);
 installDashboardIpc(ctx);
 installAuthIpc(ctx);
 installStores(ctx);
@@ -167,7 +163,6 @@ async function refreshTrayStatus(force = false) {
   ctx.attachLiveQuota(ctx);
   ctx.attachAntigravityQuota(ctx);
   ctx.updateTray(ctx);
-  ctx.pushStatusToPopover(ctx);
   }
 // 模块内统一通过 ctx.refreshTrayStatus(ctx, force) 调用；上面的门面函数适配成 (c, force)。
 ctx.refreshTrayStatus = (c, force) => refreshTrayStatus(force);
@@ -180,27 +175,19 @@ async function start(ctx) {
   ctx.logger = createLogger({ file: ctx.logFile, console: false });
   ctx.log(ctx, `start v${ctx.app.getVersion()} | smoke=${ctx.SMOKE} | packaged=${ctx.app.isPackaged} | execPath=${process.execPath}`);
   ctx.loadPreferences(ctx, paths);
-  ctx.registerPopoverHandlers(ctx);
   ctx.registerDashboardHandlers(ctx);
   ctx.registerCodexAuthHandlers(ctx);
-  ctx.log(ctx, "creating popover");
-  ctx.createPopover(ctx);
   ctx.log(ctx, "creating tray");
   ctx.createTray(ctx);
-  if (!ctx.SMOKE) ctx.createWindow(ctx);
+  ctx.createWindow(ctx);
 
   ctx.initStore(ctx, paths, ctx.resolveBaseline(ctx, paths)).catch(error => {
     ctx.log(ctx, `initStore failed: ${error.stack || error.message}`);
     ctx.startupError = `用量数据初始化失败：${error.message}`;
     ctx.updateTray(ctx);
-    ctx.pushStatusToPopover(ctx);
   });
 
-  if (!ctx.SMOKE) {
-    ctx.showWindow(ctx).catch(() => {});
-  } else {
-    ctx.showPopover(ctx);
-  }
+  ctx.showWindow(ctx).catch(() => {});
 
   ctx.statusTimer = setInterval(() => { refreshTrayStatus().catch(() => {}); }, C.POLL_INTERVAL_MS);
 

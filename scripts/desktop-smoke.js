@@ -162,71 +162,8 @@ async function main() {
     }
     browser = await chromium.connectOverCDP(`http://127.0.0.1:${debugPort}`);
 
-    // 1. 托盘弹窗：主入口
-    const popover = await findPage(browser, "popover.html", 25_000);
-    assert.ok(popover, `弹窗没打开。\n${processOutput}`);
-    await popover.waitForFunction(
-      () => document.body.innerText.trim().length > 20,
-      { timeout: 20_000 }
-    );
-    const popoverInfo = await popover.evaluate(() => ({
-      title: document.title,
-      host: document.documentElement.dataset.host || "",
-      text: document.body.innerText.slice(0, 400),
-      hasDashboardButton: !!document.querySelector("#dashboard")
-    }));
-    assert.equal(popoverInfo.title, "TokenBar");
-    assert.ok(popoverInfo.hasDashboardButton, "弹窗里应该有打开完整看板的按钮");
-
-    // 1b. 科研通签到卡片：渲染 / 展开管理 / 添加账号 / 列表脱敏
-    await popover.waitForFunction(
-      () => document.querySelector("#sign-badge") && document.querySelector("#sign-badge").textContent !== "加载中…",
-      { timeout: 15_000 }
-    );
-    const signInitial = await popover.evaluate(() => ({
-      hasCard: !!document.querySelector("#sign-card"),
-      badge: document.querySelector("#sign-badge").textContent,
-      nowText: document.querySelector("#sign-now").textContent,
-      manageHidden: document.querySelector("#sign-manage").hidden
-    }));
-    assert.ok(signInitial.hasCard, "弹窗里应该有科研通签到卡片");
-    assert.equal(signInitial.badge, "未配置", "冒烟环境无账号，徽标应为未配置");
-    assert.equal(signInitial.nowText, "配置账号", "没账号时主按钮应引导配置");
-    assert.equal(signInitial.manageHidden, true, "管理区默认收起");
-
-    // 展开管理，添加一个测试账号（密码经 safeStorage/派生密钥加密，不落明文）
-    await popover.click("#sign-manage-btn");
-    await popover.type("#sign-email", "smoke@example.com");
-    await popover.type("#sign-password", "smoke-pass-123");
-    await popover.click("#sign-add");
-    await popover.waitForFunction(
-      () => document.querySelectorAll("#sign-acct-list .acct-row").length === 1,
-      { timeout: 10_000 }
-    );
-    const signAdded = await popover.evaluate(() => ({
-      badge: document.querySelector("#sign-badge").textContent,
-      nowText: document.querySelector("#sign-now").textContent,
-      acctText: document.querySelector("#sign-acct-list").innerText,
-      msg: document.querySelector("#sign-msg").textContent
-    }));
-    assert.match(signAdded.badge, /1\/1|已签/, "加号后徽标应反映账号状态");
-    assert.equal(signAdded.nowText, "立即签到", "有账号后主按钮变成签到");
-    assert.match(signAdded.acctText, /sm\*\*\*@example\.com/, "列表只显示脱敏邮箱");
-    assert.doesNotMatch(signAdded.acctText, /smoke@example\.com/, "列表不能出现明文邮箱");
-    assert.doesNotMatch(signAdded.acctText, /smoke-pass/, "列表不能出现密码");
-    assert.match(signAdded.acctText, /积分待更新/, "未签到前账号行显示积分占位");
-    assert.match(signAdded.msg, /已添加/, "添加后应有成功提示");
-
-    // 清理测试账号，避免污染后续断言
-    await popover.click("#sign-acct-list .acct-del");
-    await popover.waitForFunction(
-      () => document.querySelectorAll("#sign-acct-list .acct-row").length === 0,
-      { timeout: 10_000 }
-    );
-
-    // 2. 从弹窗点开完整看板
-    await popover.click("#dashboard");
-    const dashboard = await findPage(browser, "dashboard.html", 20_000);
+    // 1. 直接打开完整看板（V6.3 已移除废弃托盘小窗 popover）
+    const dashboard = await findPage(browser, "dashboard.html", 25_000);
     assert.ok(dashboard, `看板窗口没打开。\n${processOutput}`);
     await dashboard.waitForFunction(
       () => document.querySelector("#hour-badge") && document.querySelectorAll("#range button").length === 4,
@@ -559,7 +496,7 @@ async function main() {
     assert.deepEqual(agyInfo.pressed, ["antigravity"]);
 
     assert.equal(child.exitCode, null, `测试期间应用不应该退出：\n${processOutput}`);
-    process.stdout.write(`desktop smoke passed: ${JSON.stringify({ popover: popoverInfo.title, ...info, bodyText: undefined })}\n`);
+    process.stdout.write(`desktop smoke passed: ${JSON.stringify({ ...info, bodyText: undefined })}\n`);
   } finally {
     if (browser) await browser.close().catch(() => {});
     if (child.exitCode === null) {

@@ -43,7 +43,7 @@ test("主题双按钮与时间区间 0/7/14/30 契约完整", () => {
   assert.ok(html.includes('data-key="'), "按钮应带 data-key 供冒烟脚本点击");
 });
 
-test("README 引用的 5 张文档截图真实存在且非空", () => {
+test("README 引用的 4 张文档截图真实存在且非空", () => {
   const readme = read("README.md");
   assert.ok(readme.includes("srcset="), "README 应使用 srcset 做亮/暗主题截图");
   const refs = [...readme.matchAll(/docs\/shots\/([A-Za-z0-9._-]+\.png)/g)].map(match => match[1]);
@@ -52,8 +52,7 @@ test("README 引用的 5 张文档截图真实存在且非空", () => {
     "auth-panel.png",
     "dashboard-dark.png",
     "dashboard-hours.png",
-    "dashboard-light.png",
-    "popover.png"
+    "dashboard-light.png"
   ]);
   for (const name of unique) {
     const stat = fs.statSync(path.join(root, "docs/shots", name));

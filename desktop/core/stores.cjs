@@ -110,23 +110,19 @@ async function initStore(ctx, paths, baseline) {
   ctx.attachLiveQuota(ctx);
   ctx.attachAntigravityQuota(ctx);
   ctx.updateTray(ctx);
-  ctx.pushStatusToPopover(ctx);
-  // 后台补齐历史：先让弹窗秒开，再静默把全量索引跑完并推一次更新
+  // 后台补齐历史：先让界面秒开，再静默把全量索引跑完并推一次更新
   ctx.store.buildFull()
     .then(fullSnapshot => {
       ctx.latestStatus = fullSnapshot;
       ctx.attachLiveQuota(ctx);
       ctx.attachAntigravityQuota(ctx);
       ctx.updateTray(ctx);
-      ctx.pushStatusToPopover(ctx);
-      // 再补一次明细：拿到「线程累计」口径（含被清理的早期历史），
-      // 弹窗与看板才能显示同一个总量
+      // 再补一次明细：拿到「线程累计」口径（含被清理的早期历史）
       return ctx.store.buildDetail().then(() => {
         ctx.latestStatus = ctx.store.snapshot();
         ctx.attachLiveQuota(ctx);
         ctx.attachAntigravityQuota(ctx);
         ctx.updateTray(ctx);
-        ctx.pushStatusToPopover(ctx);
       });
     })
     .catch(error => {

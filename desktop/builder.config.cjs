@@ -12,8 +12,6 @@ module.exports = {
   files: [
     "desktop/main.cjs",
     "desktop/core/**",
-    "desktop/preload.cjs",
-    "desktop/popover.html",
     "desktop/dashboard.html",
     "desktop/dashboard-preload.cjs",
     "desktop/icon.png",

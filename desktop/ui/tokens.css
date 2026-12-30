@@ -42,8 +42,7 @@
     --spring: cubic-bezier(.22, 1.18, .36, 1);
     --spring-soft: cubic-bezier(.2, .95, .32, 1);
     --ease-fluid: cubic-bezier(.25, .8, .25, 1);
-    --sheen-color: rgba(255, 255, 255, .62);
-    --sheen-accent: rgba(59, 130, 246, .16);
+    --sheen-color: rgba(255, 255, 255, .34);
   }
 
   html[data-theme="dark"] {
@@ -81,8 +80,7 @@
       radial-gradient(720px 440px at 78% 100%, rgba(16, 185, 129, .11), transparent 64%),
       radial-gradient(640px 400px at 14% 96%, rgba(56, 189, 248, .12), transparent 62%);
     --glass: rgba(24, 30, 44, .58);
-    --sheen-color: rgba(255, 255, 255, .14);
-    --sheen-accent: rgba(96, 165, 250, .20);
+    --sheen-color: rgba(255, 255, 255, .09);
   }
 
   * { box-sizing: border-box; }

@@ -19,9 +19,6 @@ const POLL_INTERVAL_MS = 30_000;
 // 截图诊断（main.cjs:877-1009；时长单位：毫秒，尺寸单位：像素，次数单位：次）
 // ---------------------------------------------------------------------------
 
-/** 弹窗截图前等待渲染，来源 main.cjs:888 `setTimeout(..., 3000)`。 */
-const SHOT_POPOVER_DELAY_MS = 3000;
-
 /** 看板截图前等待“首次明细扫描 + 渲染”的默认值，来源 main.cjs:897 `|| 14000`（可被 env 覆盖）。 */
 const SHOT_DASHBOARD_DELAY_MS = 14_000;
 
@@ -93,9 +90,6 @@ const WINDOW_MIN_WIDTH = 820;
 /** 主窗口最小高度，来源 main.cjs:240。 */
 const WINDOW_MIN_HEIGHT = 620;
 
-/** 弹窗高度，来源 main.cjs:277 `const POPOVER_HEIGHT = 640`。 */
-const POPOVER_HEIGHT = 640;
-
 // ---------------------------------------------------------------------------
 // 文本截断（main.cjs:627，单位：字符）
 // ---------------------------------------------------------------------------
@@ -125,7 +119,6 @@ const LOG_DIR_LIMIT = LOG_MAX_FILES;
 module.exports = {
   POLL_INTERVAL_MS,
 
-  SHOT_POPOVER_DELAY_MS,
   SHOT_DASHBOARD_DELAY_MS,
   SHOT_UNMAXIMIZE_WAIT_MS,
   SHOT_RESIZE_WAIT_MS,
@@ -149,7 +142,6 @@ module.exports = {
   WINDOW_HEIGHT,
   WINDOW_MIN_WIDTH,
   WINDOW_MIN_HEIGHT,
-  POPOVER_HEIGHT,
 
   TOKEN_TRUNCATE,
 

@@ -192,17 +192,7 @@ async function main() {
     }
     browser = await chromium.connectOverCDP(`http://127.0.0.1:${debugPort}`);
 
-    const popover = await findPage(browser, "popover.html", 25_000);
-    if (!popover) throw new Error(`没找到弹窗页面。\n${processOutput}`);
-    await popover.waitForFunction(() => document.body.innerText.trim().length > 20, { timeout: 20_000 });
-    await fixViewport(popover);
-
     console.log("capture-shots:");
-    // 弹窗截图必须趁它还可见时做：点开看板后 popover 会 hide，隐藏窗口无法截。
-    await shoot(popover, "popover.png");
-
-    // 从弹窗点开完整看板（lucid 的启动链就是这么走的）
-    await popover.click("#dashboard");
     const dashboard = await findPage(browser, "dashboard.html", 25_000);
     if (!dashboard) throw new Error(`没找到看板页面。\n${processOutput}`);
     await dashboard.waitForFunction(

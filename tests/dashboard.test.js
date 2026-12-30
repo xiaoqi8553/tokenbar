@@ -11,7 +11,6 @@ const read = file => fs.readFileSync(path.join(root, file), "utf8");
 
 const packageJson = JSON.parse(read("package.json"));
 const dashboard = read("desktop/dashboard.html");
-const popover = read("desktop/popover.html");
 const main = read("desktop/main.cjs");
 const builder = read("desktop/builder.config.cjs");
 const readme = read("README.md");
@@ -25,7 +24,6 @@ test("2.0 项目名与版本已经换到 TokenBar", () => {
   assert.match(builder, /appId: "com\.xiaoqi\.tokenbar"/);
   assert.match(main, /const PRODUCT_NAME = "TokenBar"/);
   assert.match(dashboard, /<title>TokenBar/);
-  assert.match(popover, /<title>TokenBar<\/title>/);
   assert.doesNotMatch(readme, /Codex Token 用量看板/);
 });
 
@@ -387,4 +385,15 @@ test("6.1/6.2 iPhone Duo 动态效果：高速滑动/拖拽胶囊、数值滚动
   assert.match(dashboard, /prefers-reduced-motion:\s*reduce/);
   assert.doesNotMatch(dashboard, /@keyframes duoAmbientDrift/);
   assert.match(dashboard, /main\s*>\s*\*\s*\{\s*flex-shrink:\s*0;\s*\}/);
+});
+
+test("6.3 深度瘦身、拖拽停靠修复与微光收敛", () => {
+  assert.match(dashboard, /suppressNativeClick/);
+  assert.match(dashboard, /programmaticClick/);
+  assert.match(dashboard, /setPointerCapture/);
+  assert.doesNotMatch(dashboard, /function distDetail/);
+  assert.doesNotMatch(dashboard, /280px circle/);
+  assert.match(dashboard, /112px circle/);
+  assert.equal(fs.existsSync(path.join(root, "desktop", "popover.html")), false);
+  assert.equal(fs.existsSync(path.join(root, "desktop", "core", "ipc", "popover.cjs")), false);
 });
