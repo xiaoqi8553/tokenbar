@@ -749,8 +749,6 @@
     border: 1px solid var(--line);
     border-radius: var(--radius);
     box-shadow: var(--rim), var(--shadow);
-    backdrop-filter: var(--blur);
-    -webkit-backdrop-filter: var(--blur);
     padding: 17px 19px 18px;
   }
 
@@ -816,15 +814,13 @@
     border: 1px solid var(--line);
     border-radius: 20px;
     box-shadow: var(--rim), var(--shadow);
-    backdrop-filter: var(--blur);
-    -webkit-backdrop-filter: var(--blur);
     padding: 16px 17px;
     display: flex;
     flex-direction: column;
     gap: 7px;
     min-width: 0;
     min-height: 148px;
-    transition: transform .2s cubic-bezier(.22, 1, .36, 1), box-shadow .2s ease, border-color .2s ease;
+    transition: transform .18s cubic-bezier(.22, 1, .36, 1), box-shadow .18s ease, border-color .18s ease;
   }
   .stat:hover {
     transform: translateY(-2px);
@@ -1465,8 +1461,6 @@
     border: 1px solid var(--line);
     border-radius: var(--radius);
     box-shadow: var(--rim), var(--shadow);
-    backdrop-filter: var(--blur);
-    -webkit-backdrop-filter: var(--blur);
     padding: 13px 16px;
     display: flex;
     flex-direction: column;
@@ -1709,30 +1703,24 @@
 
   /* ---------------- V6.1 · iPhone Duo 动态液态玻璃与物理弹簧 ---------------- */
 
-  /* 1. 柔和流动的环境光折射基底（让毛玻璃真正有「液态流动感」） */
+  /* 1. 柔和环境光折射基底（去掉持续重绘的 blur 滤镜，释放 GPU 合成性能、零点击延迟） */
   body::before {
     content: "";
     position: fixed;
-    inset: -12%;
+    inset: 0;
     z-index: -1;
     pointer-events: none;
     background: var(--ambient);
-    filter: blur(24px);
-    animation: duoAmbientDrift 22s ease-in-out infinite alternate;
-    will-change: transform;
+    opacity: .95;
   }
 
-  @keyframes duoAmbientDrift {
-    0% { transform: translate3d(0, 0, 0) scale(1); }
-    50% { transform: translate3d(1.8%, -1.4%, 0) scale(1.04); }
-    100% { transform: translate3d(-1.4%, 1.6%, 0) scale(1.02); }
-  }
-
-  /* 2. 悬浮侧栏与所有胶囊分段控件的「滑动液态玻璃滑块」 */
+  /* 2. 悬浮侧栏与所有胶囊分段控件的「滑动 / 可拖拽液态玻璃滑块」 */
   .nav-group,
   .range {
     position: relative;
     isolation: isolate;
+    touch-action: none;
+    user-select: none;
   }
 
   .nav-group > button,
@@ -1761,10 +1749,11 @@
     opacity: 0;
     will-change: transform, width, height;
     transition:
-      transform .42s var(--spring),
-      width .38s var(--spring-soft),
-      height .38s var(--spring-soft),
-      opacity .2s ease;
+      transform .26s var(--spring),
+      width .22s var(--spring-soft),
+      height .22s var(--spring-soft),
+      opacity .14s ease,
+      box-shadow .18s ease;
   }
 
   .duo-thumb.is-nav {
@@ -1776,9 +1765,25 @@
 
   .duo-thumb.is-ready { opacity: 1; }
 
-  /* 滑块滑动瞬间的轻微横向拉伸/回弹（液态张力感） */
+  .duo-thumb.is-dragging {
+    transition: none !important;
+    box-shadow: var(--rim-strong), 0 6px 20px rgba(37, 99, 235, .22);
+    filter: brightness(1.04);
+  }
+
+  .range.is-dragging,
+  .nav-group.is-dragging {
+    cursor: grabbing;
+  }
+
+  /* 滑块滑动瞬间的轻微亮度反馈 */
   .duo-thumb.is-moving {
     filter: brightness(1.03);
+  }
+
+  /* 数值滚动跳动保持等宽不抖动 */
+  .stat-num {
+    font-variant-numeric: tabular-nums;
   }
 
   /* 3. 光影随动折射高光（Liquid Glass Specular Sheen） */
@@ -1864,15 +1869,15 @@
     transition: transform .26s var(--spring), background .18s ease, color .18s ease, border-color .18s ease, box-shadow .18s ease;
   }
 
-  /* 6. 切换数据源 / 区间时的弹簧交错流变入场 */
+  /* 6. 切换数据源 / 区间时的轻量快速弹簧入场（不阻塞点击） */
   @keyframes duoViewIn {
     from {
-      opacity: .35;
-      transform: translate3d(0, 10px, 0) scale(.992);
+      opacity: .6;
+      transform: translate3d(0, 6px, 0);
     }
     to {
       opacity: 1;
-      transform: translate3d(0, 0, 0) scale(1);
+      transform: translate3d(0, 0, 0);
     }
   }
 
@@ -1880,17 +1885,17 @@
   main.is-switching > .agent-strip,
   main.is-switching > .card,
   main.is-switching > .cols > .card {
-    animation: duoViewIn .38s var(--spring-soft) both;
+    animation: duoViewIn .22s var(--spring-soft) both;
   }
 
-  main.is-switching > .stat-row .stat:nth-child(2) { animation-delay: 25ms; }
-  main.is-switching > .stat-row .stat:nth-child(3) { animation-delay: 50ms; }
-  main.is-switching > .stat-row .stat:nth-child(4) { animation-delay: 75ms; }
-  main.is-switching > .stat-row .stat:nth-child(5) { animation-delay: 100ms; }
-  main.is-switching > .stat-row .stat:nth-child(6) { animation-delay: 125ms; }
-  main.is-switching > .card { animation-delay: 60ms; }
-  main.is-switching > .cols > .card:nth-child(1) { animation-delay: 85ms; }
-  main.is-switching > .cols > .card:nth-child(2) { animation-delay: 115ms; }
+  main.is-switching > .stat-row .stat:nth-child(2) { animation-delay: 14ms; }
+  main.is-switching > .stat-row .stat:nth-child(3) { animation-delay: 28ms; }
+  main.is-switching > .stat-row .stat:nth-child(4) { animation-delay: 42ms; }
+  main.is-switching > .stat-row .stat:nth-child(5) { animation-delay: 56ms; }
+  main.is-switching > .stat-row .stat:nth-child(6) { animation-delay: 70ms; }
+  main.is-switching > .card { animation-delay: 30ms; }
+  main.is-switching > .cols > .card:nth-child(1) { animation-delay: 45ms; }
+  main.is-switching > .cols > .card:nth-child(2) { animation-delay: 60ms; }
 
   /* 7. 分布行展开明细的丝滑下滑 */
   @keyframes duoDetailIn {

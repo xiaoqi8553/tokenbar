@@ -368,7 +368,7 @@ test("5.0 统一口径、固定工具栏、保留图标及互动筛选", () => {
 });
 
 test("6.0 iPhone Duo 液态玻璃风格、悬浮侧栏与默认浅色", () => {
-  assert.match(dashboard, /--blur:\s*blur\(28px\)\s*saturate\(185%\)/);
+  assert.match(dashboard, /--blur:\s*blur\(18px\)\s*saturate\(160%\)/);
   assert.match(dashboard, /--dock-bg:/);
   assert.match(dashboard, /--radius:\s*22px/);
   assert.match(dashboard, /--radius-pill:\s*999px/);
@@ -376,11 +376,14 @@ test("6.0 iPhone Duo 液态玻璃风格、悬浮侧栏与默认浅色", () => {
   assert.match(dashboard, /return "light";/);
 });
 
-test("6.1 iPhone Duo 动态效果：滑动胶囊、光影随动、滚动加厚与弹簧流变", () => {
+test("6.1/6.2 iPhone Duo 动态效果：高速滑动/拖拽胶囊、数值滚动跳动、滚动加厚与无卡顿玻璃", () => {
   assert.match(dashboard, /--spring:\s*cubic-bezier\(\.22,\s*1\.18,\s*\.36,\s*1\)/);
   assert.match(dashboard, /function initDuoThumb/);
   assert.match(dashboard, /function initDuoMotion/);
-  assert.match(dashboard, /@keyframes duoAmbientDrift/);
+  assert.match(dashboard, /function animateStatNumbers/);
+  assert.match(dashboard, /function parseStatNum/);
+  assert.match(dashboard, /is-dragging/);
   assert.match(dashboard, /\.topbar\.is-scrolled/);
   assert.match(dashboard, /prefers-reduced-motion:\s*reduce/);
+  assert.doesNotMatch(dashboard, /@keyframes duoAmbientDrift/);
 });

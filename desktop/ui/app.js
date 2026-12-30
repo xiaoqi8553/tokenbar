@@ -335,9 +335,11 @@
   });
 
   // ---------------------------------------------------------------------
-  // V6.1 · iPhone Duo 动态效果引擎：滑动液态胶囊 / 光影随动 / 滚动加厚 / 视图弹簧流变
+  // V6.2 · iPhone Duo 动态效果引擎：高速滑动/拖拽液态胶囊 + 数值滚动跳动 + 零延迟响应
   // ---------------------------------------------------------------------
   const duoControllers = [];
+  const reducedMotionQuery = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
+  const prefersReducedMotion = () => !!(reducedMotionQuery && reducedMotionQuery.matches);
 
   function initDuoThumb(container, isNav) {
     if (!container || container.dataset.duoBound) return;
@@ -349,7 +351,16 @@
     container.insertBefore(thumb, container.firstChild);
 
     let placed = false;
+    let placeRaf = 0;
+    let dragging = false;
+    let dragMoved = false;
+    let dragPointerId = null;
+    let dragStartX = 0;
+    let dragStartY = 0;
+    let dragHoverBtn = null;
+
     const place = instant => {
+      if (dragging) return;
       const active = container.querySelector('button[aria-pressed="true"]');
       if (!active || active.offsetWidth === 0 || active.offsetHeight === 0) {
         thumb.classList.remove("is-ready");
@@ -361,32 +372,188 @@
       const w = active.offsetWidth;
       const h = active.offsetHeight;
       if (instant || !placed) {
-        const prev = thumb.style.transition;
         thumb.style.transition = "none";
         thumb.style.transform = "translate3d(" + x + "px," + y + "px,0)";
         thumb.style.width = w + "px";
         thumb.style.height = h + "px";
-        thumb.offsetWidth;
-        thumb.style.transition = prev;
+        thumb.classList.add("is-ready");
         placed = true;
+        requestAnimationFrame(() => { thumb.style.transition = ""; });
       } else {
-        thumb.classList.add("is-moving");
         thumb.style.transform = "translate3d(" + x + "px," + y + "px,0)";
         thumb.style.width = w + "px";
         thumb.style.height = h + "px";
-        clearTimeout(thumb._moveTimer);
-        thumb._moveTimer = setTimeout(() => thumb.classList.remove("is-moving"), 320);
+        thumb.classList.add("is-ready");
       }
-      thumb.classList.add("is-ready");
     };
 
+    const schedulePlace = instant => {
+      if (placeRaf) return;
+      placeRaf = requestAnimationFrame(() => {
+        placeRaf = 0;
+        place(instant);
+      });
+    };
+
+    // 支持直接按住液态胶囊拖拽切换选项
+    const getButtons = () => [...container.querySelectorAll(":scope > button")].filter(b => b.offsetWidth > 0 && b.offsetHeight > 0);
+    const findNearestButton = (cx, cy) => {
+      const btns = getButtons();
+      let best = null;
+      let bestDist = Infinity;
+      for (const b of btns) {
+        const r = b.getBoundingClientRect();
+        const midX = r.left + r.width / 2;
+        const midY = r.top + r.height / 2;
+        const d = isNav ? Math.abs(cy - midY) : Math.abs(cx - midX);
+        if (d < bestDist) { bestDist = d; best = b; }
+      }
+      return best;
+    };
+
+    const moveThumbToPointer = (cx, cy) => {
+      const cRect = container.getBoundingClientRect();
+      const btns = getButtons();
+      if (!btns.length) return;
+      const nearest = findNearestButton(cx, cy);
+      dragHoverBtn = nearest;
+      const w = nearest.offsetWidth;
+      const h = nearest.offsetHeight;
+      if (isNav) {
+        const minY = btns[0].offsetTop;
+        const maxY = btns[btns.length - 1].offsetTop + btns[btns.length - 1].offsetHeight - h;
+        const y = Math.max(minY, Math.min(maxY, cy - cRect.top - h / 2));
+        thumb.style.transform = "translate3d(" + nearest.offsetLeft + "px," + y.toFixed(1) + "px,0)";
+        thumb.style.width = w + "px";
+        thumb.style.height = h + "px";
+      } else {
+        const minX = btns[0].offsetLeft;
+        const maxX = btns[btns.length - 1].offsetLeft + btns[btns.length - 1].offsetWidth - w;
+        const x = Math.max(minX, Math.min(maxX, cx - cRect.left - w / 2));
+        thumb.style.transform = "translate3d(" + x.toFixed(1) + "px," + nearest.offsetTop + "px,0)";
+        thumb.style.width = w + "px";
+        thumb.style.height = h + "px";
+      }
+    };
+
+    container.addEventListener("pointerdown", event => {
+      if (event.button !== 0 || event.pointerType === "touch") return;
+      if (!event.target.closest("button")) return;
+      dragging = true;
+      dragMoved = false;
+      dragHoverBtn = null;
+      dragPointerId = event.pointerId;
+      dragStartX = event.clientX;
+      dragStartY = event.clientY;
+    });
+
+    document.addEventListener("pointermove", event => {
+      if (!dragging || event.pointerId !== dragPointerId) return;
+      const dist = isNav ? Math.abs(event.clientY - dragStartY) : Math.abs(event.clientX - dragStartX);
+      if (!dragMoved && dist < 5) return;
+      if (!dragMoved) {
+        dragMoved = true;
+        thumb.classList.add("is-dragging", "is-ready");
+        container.classList.add("is-dragging");
+      }
+      moveThumbToPointer(event.clientX, event.clientY);
+    }, { passive: true });
+
+    const endDrag = event => {
+      if (!dragging || (event && event.pointerId !== dragPointerId)) return;
+      const wasDrag = dragMoved;
+      const targetBtn = dragHoverBtn;
+      dragging = false;
+      dragMoved = false;
+      dragPointerId = null;
+      dragHoverBtn = null;
+      thumb.classList.remove("is-dragging");
+      container.classList.remove("is-dragging");
+      if (wasDrag) {
+        // 阻止拖拽抬起时误触发起点按钮 click
+        const suppressClick = e => { e.stopPropagation(); e.preventDefault(); };
+        container.addEventListener("click", suppressClick, { capture: true, once: true });
+        setTimeout(() => container.removeEventListener("click", suppressClick, { capture: true }), 80);
+        if (targetBtn && targetBtn.getAttribute("aria-pressed") !== "true") {
+          targetBtn.click();
+        }
+        schedulePlace(false);
+      }
+    };
+    document.addEventListener("pointerup", endDrag);
+    document.addEventListener("pointercancel", endDrag);
+
     if (typeof MutationObserver === "function") {
-      const obs = new MutationObserver(() => requestAnimationFrame(() => place(false)));
+      const obs = new MutationObserver(() => schedulePlace(false));
       obs.observe(container, { attributes: true, attributeFilter: ["aria-pressed"], subtree: true, childList: true });
     }
-    container.addEventListener("click", () => requestAnimationFrame(() => place(false)));
     duoControllers.push(place);
-    requestAnimationFrame(() => place(true));
+    schedulePlace(true);
+  }
+
+  // 数值滚动跳动（解析前缀、数字、单位，保持与原有格式 100% 一致）
+  const statPrevValues = new Map();
+  let statRollRaf = 0;
+
+  function parseStatNum(text) {
+    const raw = String(text || "").trim();
+    const match = raw.match(/^([^0-9-]*)(-?[0-9][0-9,]*(?:\.[0-9]+)?)(.*)$/);
+    if (!match) return null;
+    const numStr = match[2].replace(/,/g, "");
+    const value = Number(numStr);
+    if (!Number.isFinite(value)) return null;
+    const decMatch = match[2].match(/\.(\d+)/);
+    return {
+      raw,
+      prefix: match[1],
+      value,
+      decimals: decMatch ? decMatch[1].length : 0,
+      hasComma: match[2].includes(","),
+      suffix: match[3]
+    };
+  }
+
+  function formatStatNum(meta, val) {
+    const fixed = val.toFixed(meta.decimals);
+    if (!meta.hasComma) return meta.prefix + fixed + meta.suffix;
+    const parts = fixed.split(".");
+    parts[0] = Number(parts[0]).toLocaleString("en-US");
+    return meta.prefix + parts.join(".") + meta.suffix;
+  }
+
+  function animateStatNumbers() {
+    const row = $("stat-row");
+    if (!row) return;
+    const cards = [...row.querySelectorAll(".stat")];
+    const items = [];
+    for (const card of cards) {
+      const labelEl = card.querySelector(".stat-label");
+      const numEl = card.querySelector(".stat-num");
+      if (!labelEl || !numEl) continue;
+      const key = labelEl.textContent.trim();
+      const targetText = numEl.textContent.trim();
+      const parsed = parseStatNum(targetText);
+      const prev = statPrevValues.get(key);
+      statPrevValues.set(key, parsed ? { value: parsed.value, suffix: parsed.suffix, prefix: parsed.prefix } : null);
+      if (!parsed || prefersReducedMotion()) continue;
+      if (!prev || prev.suffix !== parsed.suffix || prev.prefix !== parsed.prefix || Math.abs(prev.value - parsed.value) < 1e-6) continue;
+      items.push({ el: numEl, from: prev.value, to: parsed.value, meta: parsed, finalText: targetText });
+    }
+    if (!items.length) return;
+    if (statRollRaf) cancelAnimationFrame(statRollRaf);
+    const duration = 260;
+    const start = performance.now();
+    const tick = now => {
+      const t = Math.min(1, (now - start) / duration);
+      const eased = 1 - Math.pow(1 - t, 3);
+      for (const item of items) {
+        if (!item.el.isConnected) continue;
+        if (t >= 1) item.el.textContent = item.finalText;
+        else item.el.textContent = formatStatNum(item.meta, item.from + (item.to - item.from) * eased);
+      }
+      statRollRaf = t < 1 ? requestAnimationFrame(tick) : 0;
+    };
+    statRollRaf = requestAnimationFrame(tick);
   }
 
   function initDuoMotion() {
@@ -396,7 +563,7 @@
       requestAnimationFrame(() => duoControllers.forEach(fn => fn(true)));
     });
 
-    // 2. 光影随动折射高光（仅在鼠标指针移动时按 rAF 更新，低开销 60fps）
+    // 光影随动折射高光（仅在鼠标指针移动时按 rAF 更新，低开销 60fps）
     let activeCard = null;
     let sheenRaf = 0;
     let lastX = 0;
@@ -408,7 +575,7 @@
       if (rect.width <= 0 || rect.height <= 0) return;
       activeCard.style.setProperty("--mx", (lastX - rect.left).toFixed(1) + "px");
       activeCard.style.setProperty("--my", (lastY - rect.top).toFixed(1) + "px");
-      activeCard.style.setProperty("--sheen-o", "0.78");
+      activeCard.style.setProperty("--sheen-o", "0.72");
     };
     document.addEventListener("pointermove", event => {
       if (event.pointerType === "touch") return;
@@ -427,7 +594,7 @@
       activeCard = null;
     });
 
-    // 3. 顶栏随滚动渐进加厚磨砂
+    // 顶栏随滚动渐进加厚磨砂
     const mainEl = document.querySelector("main");
     const topbarEl = document.querySelector(".topbar");
     if (mainEl && topbarEl) {
@@ -436,15 +603,23 @@
       syncScroll();
     }
 
-    // 4. 切换数据源 / 时间范围触发弹簧交错流变动画
+    // 数值滚动跳动监听（仅在 KPI 行重建时运行）
+    const statRowEl = $("stat-row");
+    if (statRowEl && typeof MutationObserver === "function") {
+      const statObs = new MutationObserver(() => animateStatNumbers());
+      statObs.observe(statRowEl, { childList: true });
+    }
+
+    // 切换数据源 / 时间范围触发轻量动画（不强制同步 reflow，避免阻塞点击）
     let switchTimer;
     const triggerReflow = () => {
       if (!mainEl) return;
       mainEl.classList.remove("is-switching");
-      void mainEl.offsetWidth;
-      mainEl.classList.add("is-switching");
-      clearTimeout(switchTimer);
-      switchTimer = setTimeout(() => mainEl.classList.remove("is-switching"), 520);
+      requestAnimationFrame(() => {
+        mainEl.classList.add("is-switching");
+        clearTimeout(switchTimer);
+        switchTimer = setTimeout(() => mainEl.classList.remove("is-switching"), 300);
+      });
     };
     ["source", "range"].forEach(id => {
       const el = $(id);
@@ -454,7 +629,7 @@
       });
     });
 
-    // 启动屏淡出后重新校准一次所有滑块位置（避免 hidden 时 offsetWidth 为 0）
+    // 启动屏淡出后重新校准一次所有滑块位置
     const appEl = $("app");
     if (appEl && typeof MutationObserver === "function") {
       const appObs = new MutationObserver(() => {

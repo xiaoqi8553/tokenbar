@@ -11,8 +11,8 @@
     --line-soft: rgba(15, 23, 42, .055);
     --rim: inset 0 1px 0 rgba(255, 255, 255, .94), inset 0 -1px 0 rgba(255, 255, 255, .36);
     --rim-strong: inset 0 1px 0 rgba(255, 255, 255, 1), inset 0 0 0 1px rgba(255, 255, 255, .45);
-    --blur: blur(28px) saturate(185%);
-    --blur-sm: blur(16px) saturate(165%);
+    --blur: blur(18px) saturate(160%);
+    --blur-sm: blur(12px) saturate(150%);
     --text: #111827;
     --text-2: #475569;
     --text-3: #7b8799;

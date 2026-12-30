@@ -4,6 +4,20 @@ All notable changes to this project will be documented in this file. Format base
 
 2.x 及更早版本的完整记录见 [CHANGELOG-2x.md](./CHANGELOG-2x.md)。
 
+## [6.2.0] - 2026-12-30
+
+### Added
+
+- **滑块拖拽切换**：左侧导航栏与所有 `.range` 分段控件支持直接按住毛玻璃胶囊拖拽滑向目标选项，松手即弹簧吸附并切换视图（带 `is-dragging` 高亮与防误触点击保护）。
+- **数值滚动跳动（`animateStatNumbers`）**：切换数据源、时间范围或刷新时，顶部 KPI 卡片数值（含 `$`、千分位、`K/M/B`、`%` 等格式）按 `easeOutCubic` 流畅滚动过渡（尊重 `prefers-reduced-motion`）。
+
+### Fixed
+
+- **大幅降低点击延迟与掉帧（GPU 合成性能优化）**：
+  - 移除持续在 14 层毛玻璃下方重绘的 `body::before` `filter: blur(24px)` 动画；
+  - 保留外框悬浮壳体（`.sidebar` / `.topbar` / `.statusbar` / `.sign-modal`）的 `backdrop-filter: blur(18px)` 玻璃模糊，移除内层卡片重复叠加的 live `backdrop-filter`，消除 Windows Chromium 下点击卡顿；
+  - 移除 `triggerReflow()` 的同步强制重排（`void mainEl.offsetWidth`）并合并 `initDuoThumb` 重复测量，滑块响应提速至 `0.26s` 干脆弹簧。
+
 ## [6.1.0] - 2026-12-30
 
 ### Added
