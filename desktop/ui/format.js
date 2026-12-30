@@ -30,11 +30,18 @@
     meta: null,
     range: Number(localStorage.getItem("codex.range") || 14) || 14,
     hourMetric: localStorage.getItem("codex.hourMetric") || "tokens",
-    /** 主题：月之亮面 = light，月之暗面 = dark（旧版 auto/空值按系统偏好落到具体值） */
+    /** 主题：V6.0 默认浅色（月之亮面 = light，月之暗面 = dark），首次升级自动切到浅色一次 */
     theme: (function () {
+      if (!localStorage.getItem("tokenbar.v6.themeDefaultLight")) {
+        if (typeof localStorage.setItem === "function") {
+          localStorage.setItem("codex.theme", "light");
+          localStorage.setItem("tokenbar.v6.themeDefaultLight", "1");
+        }
+        return "light";
+      }
       const saved = localStorage.getItem("codex.theme");
       if (saved === "light" || saved === "dark") return saved;
-      return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+      return "light";
     })(),
     /** 日志视图：sessions = 按会话汇总，requests = 按会话×模型逐行（CC Switch 式） */
     logView: localStorage.getItem("codex.logView") === "requests" ? "requests" : "sessions",

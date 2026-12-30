@@ -1,56 +1,80 @@
   :root {
     color-scheme: light;
-    --bg: #f3f4f7;
-    --panel: #ffffff;
-    --panel-soft: #fafbfc;
-    --line: #e7e8ee;
-    --line-soft: #f0f1f5;
-    --text: #16171b;
-    --text-2: #555a67;
-    --text-3: #8b90a0;
-    --accent: #3f6ef0;
-    --accent-2: #a9c0fb;
-    --accent-3: #dbe5fe;
-    --c-cached: #8aaaf9;
-    --c-input: #3f6ef0;
-    --c-output: #f0a33c;
-    --c-bar: #4a71e4;
-    --warn: #d9822b;
-    --ok: #1f9d63;
-    --danger: #d9534f;
-    --shadow: 0 1px 2px rgba(19, 24, 40, .04), 0 8px 24px rgba(19, 24, 40, .05);
-    --shadow-hover: 0 4px 12px rgba(19, 24, 40, .06), 0 16px 32px rgba(63, 110, 240, .12);
-    --ambient: radial-gradient(900px 340px at 16% -6%, rgba(63, 110, 240, .10), transparent 70%),
-               radial-gradient(760px 300px at 84% -8%, rgba(16, 163, 127, .08), transparent 68%);
-    --glass: rgba(255, 255, 255, .82);
-    --radius: 15px;
+    /* V6.0 · iPhone Duo / iOS 27 Liquid Glass（默认浅色 · 冰雾液态玻璃） */
+    --bg: #eef2f8;
+    --bg-canvas: linear-gradient(150deg, #f5f7fc 0%, #eaf0f8 48%, #f1f3fa 100%);
+    --panel: rgba(255, 255, 255, .66);
+    --panel-strong: rgba(255, 255, 255, .86);
+    --panel-soft: rgba(255, 255, 255, .44);
+    --dock-bg: rgba(255, 255, 255, .58);
+    --line: rgba(15, 23, 42, .08);
+    --line-soft: rgba(15, 23, 42, .055);
+    --rim: inset 0 1px 0 rgba(255, 255, 255, .94), inset 0 -1px 0 rgba(255, 255, 255, .36);
+    --rim-strong: inset 0 1px 0 rgba(255, 255, 255, 1), inset 0 0 0 1px rgba(255, 255, 255, .45);
+    --blur: blur(28px) saturate(185%);
+    --blur-sm: blur(16px) saturate(165%);
+    --text: #111827;
+    --text-2: #475569;
+    --text-3: #7b8799;
+    --accent: #2563eb;
+    --accent-2: #93b4fb;
+    --accent-3: rgba(37, 99, 235, .12);
+    --c-cached: #7ea6fb;
+    --c-input: #2563eb;
+    --c-output: #f59e0b;
+    --c-bar: #3b82f6;
+    --warn: #d97706;
+    --ok: #10b981;
+    --danger: #ef4444;
+    --shadow: 0 2px 6px rgba(15, 23, 42, .035), 0 14px 36px rgba(30, 58, 138, .065);
+    --shadow-hover: 0 6px 18px rgba(15, 23, 42, .06), 0 22px 46px rgba(37, 99, 235, .12);
+    --shadow-pill: 0 1px 3px rgba(15, 23, 42, .08), 0 4px 12px rgba(37, 99, 235, .08);
+    --ambient:
+      radial-gradient(960px 520px at 8% -6%, rgba(59, 130, 246, .16), transparent 64%),
+      radial-gradient(780px 460px at 94% 4%, rgba(139, 92, 246, .12), transparent 62%),
+      radial-gradient(720px 440px at 78% 102%, rgba(16, 185, 129, .10), transparent 64%),
+      radial-gradient(640px 420px at 14% 96%, rgba(56, 189, 248, .12), transparent 62%);
+    --glass: rgba(255, 255, 255, .64);
+    --radius: 22px;
+    --radius-sm: 14px;
+    --radius-pill: 999px;
   }
 
   html[data-theme="dark"] {
     color-scheme: dark;
-    --bg: #0f1013;
-    --panel: #181920;
-    --panel-soft: #1d1e26;
-    --line: #292b34;
-    --line-soft: #23252d;
-    --text: #f1f2f6;
-    --text-2: #a6abb9;
-    --text-3: #6e7482;
-    --accent: #5b84ff;
-    --accent-2: #34508f;
-    --accent-3: #22304f;
-    --c-cached: #3f5c9e;
-    --c-input: #7aa0ff;
-    --c-output: #e8a850;
-    --c-bar: #7392ff;
-    --warn: #e0a04c;
-    --ok: #38b57e;
-    --danger: #e06c68;
-    --shadow: 0 1px 2px rgba(0, 0, 0, .34), 0 12px 34px rgba(0, 0, 0, .38);
-    --shadow-hover: 0 4px 14px rgba(0, 0, 0, .45), 0 18px 40px rgba(91, 132, 255, .18);
-    --ambient: radial-gradient(920px 360px at 18% -6%, rgba(91, 132, 255, .14), transparent 72%),
-               radial-gradient(760px 320px at 84% -8%, rgba(16, 163, 127, .10), transparent 70%);
-    --glass: rgba(24, 25, 32, .82);
+    /* V6.0 · iPhone Duo / iOS 27 Liquid Glass（深色 · 黑曜液态玻璃） */
+    --bg: #0c1018;
+    --bg-canvas: linear-gradient(155deg, #101624 0%, #0b0f18 52%, #0e131e 100%);
+    --panel: rgba(28, 35, 50, .58);
+    --panel-strong: rgba(38, 47, 66, .76);
+    --panel-soft: rgba(255, 255, 255, .045);
+    --dock-bg: rgba(24, 30, 44, .62);
+    --line: rgba(255, 255, 255, .10);
+    --line-soft: rgba(255, 255, 255, .06);
+    --rim: inset 0 1px 0 rgba(255, 255, 255, .14), inset 0 -1px 0 rgba(255, 255, 255, .03);
+    --rim-strong: inset 0 1px 0 rgba(255, 255, 255, .20), inset 0 0 0 1px rgba(255, 255, 255, .06);
+    --text: #f3f6fc;
+    --text-2: #a9b4c8;
+    --text-3: #6e7b91;
+    --accent: #60a5fa;
+    --accent-2: #3b5fa8;
+    --accent-3: rgba(96, 165, 250, .18);
+    --c-cached: #4f79c4;
+    --c-input: #60a5fa;
+    --c-output: #fbbf24;
+    --c-bar: #60a5fa;
+    --warn: #fbbf24;
+    --ok: #34d399;
+    --danger: #f87171;
+    --shadow: 0 2px 8px rgba(0, 0, 0, .30), 0 18px 44px rgba(0, 0, 0, .42);
+    --shadow-hover: 0 8px 22px rgba(0, 0, 0, .44), 0 24px 52px rgba(59, 130, 246, .20);
+    --shadow-pill: 0 1px 4px rgba(0, 0, 0, .32), 0 6px 16px rgba(0, 0, 0, .24);
+    --ambient:
+      radial-gradient(960px 520px at 10% -6%, rgba(59, 130, 246, .20), transparent 65%),
+      radial-gradient(780px 480px at 90% 2%, rgba(139, 92, 246, .16), transparent 62%),
+      radial-gradient(720px 440px at 78% 100%, rgba(16, 185, 129, .11), transparent 64%),
+      radial-gradient(640px 400px at 14% 96%, rgba(56, 189, 248, .12), transparent 62%);
+    --glass: rgba(24, 30, 44, .58);
   }
 
   * { box-sizing: border-box; }
@@ -62,10 +86,10 @@
   }
 
   body {
-    background: var(--ambient), var(--bg);
+    background: var(--ambient), var(--bg-canvas);
     background-attachment: fixed;
     color: var(--text);
-    font: 15px/1.55 "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Microsoft YaHei UI", sans-serif;
+    font: 15px/1.55 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", system-ui, "Microsoft YaHei UI", sans-serif;
     font-variant-numeric: tabular-nums;
     -webkit-font-smoothing: antialiased;
     overflow: hidden;
@@ -73,10 +97,10 @@
 
   ::-webkit-scrollbar { width: 10px; height: 10px; }
   ::-webkit-scrollbar-thumb {
-    background: color-mix(in srgb, var(--text-3) 34%, transparent);
-    border-radius: 8px;
+    background: color-mix(in srgb, var(--text-3) 30%, transparent);
+    border-radius: 99px;
     border: 3px solid transparent;
     background-clip: padding-box;
   }
-  ::-webkit-scrollbar-thumb:hover { background: color-mix(in srgb, var(--text-3) 55%, transparent); background-clip: padding-box; border: 3px solid transparent; }
+  ::-webkit-scrollbar-thumb:hover { background: color-mix(in srgb, var(--text-3) 52%, transparent); background-clip: padding-box; border: 3px solid transparent; }
   ::-webkit-scrollbar-track { background: transparent; }

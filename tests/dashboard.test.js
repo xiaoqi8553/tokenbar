@@ -366,3 +366,12 @@ test("5.0 统一口径、固定工具栏、保留图标及互动筛选", () => {
   assert.match(dashboard, /id="day-filter-pill"/);
   assert.match(dashboard, /\.chart-tools,\s*\.session-tools,\s*\.dist-tools\s*\{[\s\S]*?margin-left:\s*auto/);
 });
+
+test("6.0 iPhone Duo 液态玻璃风格、悬浮侧栏与默认浅色", () => {
+  assert.match(dashboard, /--blur:\s*blur\(28px\)\s*saturate\(185%\)/);
+  assert.match(dashboard, /--dock-bg:/);
+  assert.match(dashboard, /--radius:\s*22px/);
+  assert.match(dashboard, /--radius-pill:\s*999px/);
+  assert.match(dashboard, /tokenbar\.v6\.themeDefaultLight/);
+  assert.match(dashboard, /return "light";/);
+});
