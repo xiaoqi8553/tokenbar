@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file. Format base
 
 2.x 及更早版本的完整记录见 [CHANGELOG-2x.md](./CHANGELOG-2x.md)。
 
+## [6.2.1] - 2026-12-30
+
+### Fixed
+
+- **修复「活跃时段」与「会话记录」卡片被纵向压扁看不见的问题**：V6.1 为高光随动给 `.card` 添加 `overflow: hidden` 后，在 `main` 纵向 flex 容器里默认允许压缩（`flex-shrink: 1`），导致底部两张卡片高度坍缩。现为 `main > *` 与 `.card` / `.stat` / `.agent-strip` 显式设置 `flex-shrink: 0`，恢复完整显示与正常滚动。
+
 ## [6.2.0] - 2026-12-30
 
 ### Added

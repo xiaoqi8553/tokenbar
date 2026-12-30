@@ -386,4 +386,5 @@ test("6.1/6.2 iPhone Duo 动态效果：高速滑动/拖拽胶囊、数值滚动
   assert.match(dashboard, /\.topbar\.is-scrolled/);
   assert.match(dashboard, /prefers-reduced-motion:\s*reduce/);
   assert.doesNotMatch(dashboard, /@keyframes duoAmbientDrift/);
+  assert.match(dashboard, /main\s*>\s*\*\s*\{\s*flex-shrink:\s*0;\s*\}/);
 });

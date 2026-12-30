@@ -1915,6 +1915,12 @@
   .agent-strip {
     position: relative;
     overflow: hidden;
+    flex-shrink: 0;
+  }
+
+  /* main 是纵向 flex 容器：带 overflow:hidden 的子卡片默认 min-height 会坍缩为 0，必须禁止压缩 */
+  main > * {
+    flex-shrink: 0;
   }
 
   /* 卡片内需要溢出显示的元素（tooltip / 滚动区）保持正常定位 */
